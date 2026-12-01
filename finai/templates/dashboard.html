@@ -12,7 +12,7 @@
       <div class="eyebrow">Safe to spend this month</div>
       <div class="amount">{{ plan.safe_to_spend|money }}</div>
       <div class="small">for flexible spending, after bills, tax and savings</div>
-      <a class="btn btn-light btn-sm mt-3 text-primary-emphasis" style="color:#3730a3" href="{{ url_for('smoothing.index') }}"><i class="bi bi-calculator"></i> How is this calculated?</a>
+      <a class="btn btn-light btn-sm mt-3 text-primary-emphasis" style="color:#3730a3" href="{{ url_for('smoothing.index') }}"><i class="bi bi-list-check"></i> See the breakdown</a>
     </div>
     <div class="col-lg-4">
       <div class="hero-panel">
@@ -84,9 +84,8 @@
           <div class="fw-bold" style="font-size:2.2rem">{{ fc.point|money }}</div>
           {% if fc.low is not none %}<div class="small text-body-secondary">Rough range {{ fc.low|money }} – {{ fc.high|money }}</div>{% endif %}
         </div>
-        <div class="small mt-3">Method: <strong>{{ fc.method|upper }}</strong> on {{ fc.n_months }} months of history.
-          {% if fc.tests[fc.method].mae is not none %}Past average error: {{ fc.tests[fc.method].mae|round|int|money }}.{% endif %}</div>
-        {% if fc.message %}<div class="small text-body-secondary mt-1"><i class="bi bi-info-circle"></i> {{ fc.message }}</div>{% endif %}
+        <div class="small mt-3 text-body-secondary">Based on {{ fc.n_months }} month{{ 's' if fc.n_months != 1 }} of your history.</div>
+        
         <a href="{{ url_for('forecast.index') }}" class="btn btn-sm btn-primary mt-3">Open forecast <i class="bi bi-arrow-right"></i></a>
       {% else %}<p class="text-body-secondary">{{ fc.message }}</p>{% endif %}
     </div></div>
@@ -126,7 +125,6 @@
         {% for i in open_invoices %}<tr><td class="ps-3 text-nowrap"><a href="{{ url_for('invoices.view', invoice_id=i.id) }}">{{ i.number }}</a></td><td>{{ i.client }}</td><td class="text-nowrap">{{ i.due_date }}</td><td class="num">{{ i.outstanding|money }}</td><td class="pe-3">{{ status_badge(i.status) }}</td></tr>
         {% else %}<tr><td colspan="5" class="text-body-secondary ps-3">No unpaid invoices.</td></tr>{% endfor %}
         </tbody></table>
-        <p class="small text-body-secondary px-3 py-2 mb-0">This is income you have <em>earned</em> but not yet <em>received</em>, so it is not counted as available cash.</p>
       </div></div>
   </div>
   <div class="col-lg-6">

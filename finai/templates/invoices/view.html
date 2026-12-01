@@ -18,11 +18,11 @@
   <div class="col-lg-5">
     <div class="card mb-3"><div class="card-body">
       <table class="table table-sm mb-0">
-        <tr><td>Issued (income earned)</td><td class="num">{{ inv.issue_date }}</td></tr>
+        <tr><td>Issued</td><td class="num">{{ inv.issue_date }}</td></tr>
         <tr><td>Due</td><td class="num">{{ inv.due_date }}</td></tr>
         <tr><td>Invoice amount</td><td class="num fw-semibold">{{ inv.amount_cents|money }}</td></tr>
         <tr><td>Received so far</td><td class="num">{{ inv.received|money }}</td></tr>
-        <tr><td>Outstanding (in Accounts Receivable)</td><td class="num fw-semibold">{{ inv.outstanding|money }}</td></tr>
+        <tr><td>Still to be paid</td><td class="num fw-semibold">{{ inv.outstanding|money }}</td></tr>
         {% if inv.written_off %}<tr><td>Written off on</td><td class="num">{{ inv.written_off_date }}</td></tr>{% endif %}
       </table>
     </div></div>
@@ -41,7 +41,7 @@
           <div class="col-6"><label class="form-label small" for="rmethod">Paid via</label>
             <input class="form-control form-control-sm" id="rmethod" name="method" placeholder="Bank, Payoneer..."></div>
         </div>
-        <p class="small text-body-secondary mt-2 mb-2">If a platform keeps a fee, enter the full amount settled and the fee: cash received = amount − fee, and the fee is recorded as an expense.</p>
+        <p class="small text-body-secondary mt-2 mb-2">If a platform keeps a fee, enter the full amount and the fee separately.</p>
         <button class="btn btn-sm btn-primary">Record payment</button>
       </form>
     </div></div>
@@ -52,7 +52,7 @@
         <div><label class="form-label small" for="wdate">Write-off date</label><input type="date" class="form-control form-control-sm" id="wdate" name="date" value="{{ today }}"></div>
         <button class="btn btn-sm btn-outline-danger">Write off {{ inv.outstanding|money }}</button>
       </form>
-      <p class="small text-body-secondary mt-2 mb-0">Posts <span class="formula">Dr Bad Debts / Cr Accounts Receivable</span>. The income stays recorded as earned; the loss is a separate expense.</p>
+      <p class="small text-body-secondary mt-2 mb-0">The unpaid amount is recorded as a loss. You can reverse this later.</p>
     </div></div>
     {% elif inv.written_off %}
     <form method="post" action="{{ url_for('invoices.restore', invoice_id=inv.id) }}">{{ csrf() }}
@@ -73,19 +73,6 @@
       </table>
     </div></div>
 
-    <div class="card"><div class="card-header">Journal entries for this invoice</div><div class="card-body">
-      {% for e in journal %}
-        <div class="journal-entry pb-2 mb-2">
-          <div class="small text-body-secondary">{{ e.date }} · {{ e.description }}</div>
-          <table class="table table-sm table-borderless mb-0 small">
-            {% for l in e.lines %}<tr>
-              <td class="{{ 'credit-line' if l.credit_cents }}">{{ 'Dr' if l.debit_cents else 'Cr' }} {{ l.name }}</td>
-              <td class="num">{{ l.debit_cents|money if l.debit_cents else '' }}</td><td class="num">{{ l.credit_cents|money if l.credit_cents else '' }}</td></tr>{% endfor %}
-          </table>
-        </div>
-      {% endfor %}
-      <p class="small text-body-secondary mb-0">Notice that income is credited only once (when the invoice was issued). Payments credit Accounts Receivable instead.</p>
-    </div></div>
   </div>
 </div>
 {% endblock %}

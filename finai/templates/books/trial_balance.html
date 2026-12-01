@@ -4,7 +4,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
   <div>
     <h1 class="page-title h3 mb-0">Trial balance</h1>
-    <div class="text-body-secondary small">Balance of every account as of {{ tb.as_of }}. If double-entry is correct, the two columns are equal.</div>
+    <div class="text-body-secondary small">Balance of every account as of {{ tb.as_of }}. The two totals should match.</div>
   </div>
   <div class="d-flex gap-2 align-items-center">
     <form method="get" class="d-flex gap-2"><input type="date" name="as_of" value="{{ tb.as_of }}" class="form-control form-control-sm" aria-label="As of date"><button class="btn btn-sm btn-outline-primary">Show</button></form>
@@ -22,7 +22,7 @@
   </table>
 </div>
 <div class="card-footer">
-  {% if tb.balanced %}<i class="bi bi-check-circle-fill text-good"></i> <strong>Balanced</strong> - total debits equal total credits.
-  {% else %}<i class="bi bi-x-octagon-fill text-danger"></i> <strong>Not balanced</strong> - please report this as a bug.{% endif %}
+  {% if tb.balanced %}<i class="bi bi-check-circle-fill text-good"></i> <strong>Balanced</strong> - both totals match.
+  {% else %}<i class="bi bi-x-octagon-fill text-danger"></i> <strong>Not balanced</strong> - please check your records.{% endif %}
 </div></div>
 {% endblock %}

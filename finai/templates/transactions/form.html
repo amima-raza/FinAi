@@ -24,12 +24,6 @@
       <div class="col-12"><label class="form-label" for="description">Description</label>
         <input class="form-control" id="description" name="description" value="{{ v.get('description') or '' }}"></div>
     </div>
-    <div class="alert alert-secondary small mt-3 mb-3">
-      <i class="bi bi-journal-check"></i> Journal entry that will be posted:
-      {% if is_income %}<span class="formula">Dr Cash &amp; Bank</span> / <span class="formula">Cr {selected income category}</span>
-      {% else %}<span class="formula">Dr {selected expense category}</span> / <span class="formula">Cr Cash &amp; Bank</span>{% endif %}
-      - debits equal credits, so the books stay balanced.
-    </div>
     <div class="d-flex gap-2">
       <button class="btn btn-primary">Save</button>
       {% if not row %}<button class="btn btn-outline-primary" name="add_another" value="1">Save &amp; add another</button>{% endif %}

@@ -34,7 +34,19 @@ def init_schema(conn):
     schema_path = os.path.join(os.path.dirname(__file__), "schema.sql")
     with open(schema_path, encoding="utf-8") as f:
         conn.executescript(f.read())
+    migrate(conn)
     conn.commit()
+
+
+SAMPLE_TABLES = ("transactions", "invoices", "receipts", "reserve_transfers", "budgets")
+
+
+def migrate(conn):
+    """Bring a database created by an older version up to date without losing data."""
+    for table in SAMPLE_TABLES:
+        columns = [r[1] for r in conn.execute(f"PRAGMA table_info({table})")]
+        if "is_sample" not in columns:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN is_sample INTEGER NOT NULL DEFAULT 0")
 
 
 def init_app(app):

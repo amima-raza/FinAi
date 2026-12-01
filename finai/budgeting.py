@@ -74,7 +74,7 @@ def save_budgets(conn, user_id, month, amounts):
         else:
             conn.execute(
                 "INSERT INTO budgets (user_id, account_id, period, amount_cents) VALUES (?, ?, ?, ?) "
-                "ON CONFLICT(user_id, account_id, period) DO UPDATE SET amount_cents=excluded.amount_cents",
+                "ON CONFLICT(user_id, account_id, period) DO UPDATE SET amount_cents=excluded.amount_cents, is_sample=0",
                 (user_id, account_id, month, cents),
             )
 

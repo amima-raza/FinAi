@@ -251,7 +251,7 @@ def save_transaction(conn, user_id, kind, date, account_id, amount_cents,
     else:
         _own(conn, "transactions", tx_id, user_id)
         conn.execute(
-            "UPDATE transactions SET date=?, kind=?, account_id=?, amount_cents=?, party=?, description=? "
+            "UPDATE transactions SET is_sample=0, date=?, kind=?, account_id=?, amount_cents=?, party=?, description=? "
             "WHERE id=? AND user_id=?",
             (d.isoformat(), kind, account_id, amount_cents, party, description, tx_id, user_id),
         )
@@ -330,7 +330,7 @@ def save_invoice(conn, user_id, client, description, issue_date, due_date,
             raise AccountingError("Issue date cannot be after a payment already received.")
         number = number or inv["number"]
         conn.execute(
-            "UPDATE invoices SET number=?, client=?, description=?, issue_date=?, due_date=?, amount_cents=? "
+            "UPDATE invoices SET is_sample=0, number=?, client=?, description=?, issue_date=?, due_date=?, amount_cents=? "
             "WHERE id=? AND user_id=?",
             (number, client.strip(), description, issue.isoformat(), due.isoformat(),
              amount_cents, invoice_id, user_id),

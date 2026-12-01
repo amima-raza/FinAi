@@ -8,7 +8,7 @@
     <h1 class="page-title h3 mb-0">{{ 'Income' if is_income else 'Expenses' }}</h1>
     <div class="text-body-secondary small">
       {% if is_income %}Money received straight away (e.g. platform payouts, cash jobs). For work you bill and get paid for later, use <a href="{{ url_for('invoices.index') }}">Invoices</a>.
-      {% else %}Money you paid. Each expense is posted as <span class="formula">Dr Expense / Cr Cash</span>.{% endif %}
+      {% else %}Money you spent.{% endif %}
     </div>
   </div>
   <a class="btn btn-primary" href="{{ url_for('tx.edit', kind=kind) }}"><i class="bi bi-plus-lg"></i> Add {{ 'income' if is_income else 'expense' }}</a>
@@ -43,7 +43,7 @@
           <td class="num">{{ r.amount_cents|money }}</td>
           <td class="pe-3 text-end text-nowrap no-print">
             <a class="btn btn-sm btn-link p-0 me-2" href="{{ url_for('tx.edit', kind=kind, tx_id=r.id) }}" title="Edit" aria-label="Edit"><i class="bi bi-pencil"></i></a>
-            {{ delete_button(url_for('tx.delete', tx_id=r.id), 'Delete this record and its journal entry?') }}
+            {{ delete_button(url_for('tx.delete', tx_id=r.id), 'Delete this record?') }}
           </td>
         </tr>
       {% else %}
@@ -66,7 +66,7 @@
       {% else %}<tr><td colspan="6" class="ps-3 text-body-secondary">No invoice payments in this period.</td></tr>{% endfor %}
       </tbody>
     </table>
-    <p class="small text-body-secondary px-3 py-2 mb-0">These payments are counted as income on the <strong>cash basis</strong> when received. On the <strong>accrual basis</strong> the income was already counted when the invoice was issued, so a payment only reduces Accounts Receivable. That's how FINAI avoids counting the same income twice.</p>
+    <p class="small text-body-secondary px-3 py-2 mb-0">Payments received for your invoices.</p>
   </div>
 </div>
 {% endif %}

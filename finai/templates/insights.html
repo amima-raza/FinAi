@@ -13,7 +13,7 @@
 </div></div>
 
 {% if not stats %}
-<div class="alert alert-warning">Dataset summary not found. Run <code>prepare_data.bat</code>.</div>
+<div class="alert alert-warning">Dataset summary is not available right now.</div>
 {% else %}
 
 {% set bls = stats.bls %}
@@ -63,7 +63,7 @@
       The index changes gradually and trends, so averaging older months makes a forecast lag behind. Averaging can help when values bounce up and down,
       as individual income often does, but that has to be checked on each person's own history (see the Income Forecast page).{% else %}
       On this series the method marked above had the lowest error.{% endif %}
-      Settings were the app's defaults and were not tuned to this data. These results say nothing about how accurately any individual's income can be forecast.
+      These results say nothing about how accurately any individual's income can be forecast.
     </div>
   </div>
 </div>
@@ -82,7 +82,6 @@
       <a href="https://www.bls.gov/cex/tables.htm" target="_blank" rel="noopener">bls.gov/cex/tables.htm</a></li>
   </ul>
 </div></div>
-<p class="small text-body-secondary mt-2">Summary generated {{ stats.generated_at }} by <code>scripts/prepare_datasets.py</code>.</p>
 {% endif %}
 {% endblock %}
 {% block scripts %}

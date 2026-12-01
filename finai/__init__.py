@@ -12,7 +12,7 @@ import secrets
 from flask import Flask, abort, g, request, session
 
 from . import db
-from .demo_data import ensure_demo_users
+from .demo_data import ensure_demo_users, sample_count
 from .money import fmt, from_cents, month_label
 
 
@@ -38,9 +38,9 @@ def create_app(test_config=None):
     _register_template_helpers(app)
     _register_security(app)
 
-    from .routes import auth, books, budgets, dashboard, forecast, insights, invoices, reports, settings, smoothing, transactions
+    from .routes import auth, books, budgets, dashboard, forecast, insights, invoices, reports, settings, smoothing, start, transactions
     for bp in (auth.bp, dashboard.bp, transactions.bp, invoices.bp, books.bp, forecast.bp,
-               smoothing.bp, budgets.bp, reports.bp, settings.bp, insights.bp):
+               smoothing.bp, budgets.bp, reports.bp, settings.bp, insights.bp, start.bp):
         app.register_blueprint(bp)
     return app
 
@@ -79,7 +79,9 @@ def _register_template_helpers(app):
 
     @app.context_processor
     def inject():
-        return {"current_user": g.get("user")}
+        user = g.get("user")
+        sample_loaded = bool(user is not None and not user["is_demo"] and sample_count(db.get_db(), user["id"]))
+        return {"current_user": user, "sample_loaded": sample_loaded}
 
 
 def _csrf_token():

@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
     party        TEXT,                                -- client or payee
     description  TEXT,
+    is_sample    INTEGER NOT NULL DEFAULT 0,           -- 1 = optional sample data
     created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
     written_off  INTEGER NOT NULL DEFAULT 0,
     written_off_date TEXT,
+    is_sample    INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -75,6 +77,7 @@ CREATE TABLE IF NOT EXISTS receipts (
     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
     fee_cents    INTEGER NOT NULL DEFAULT 0 CHECK (fee_cents >= 0),
     method       TEXT,
+    is_sample    INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -87,6 +90,7 @@ CREATE TABLE IF NOT EXISTS reserve_transfers (
     direction    TEXT NOT NULL CHECK (direction IN ('deposit','withdraw')),
     amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
     note         TEXT,
+    is_sample    INTEGER NOT NULL DEFAULT 0,
     created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -97,6 +101,7 @@ CREATE TABLE IF NOT EXISTS budgets (
     account_id   INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     period       TEXT NOT NULL,
     amount_cents INTEGER NOT NULL CHECK (amount_cents >= 0),
+    is_sample    INTEGER NOT NULL DEFAULT 0,
     UNIQUE (user_id, account_id, period)
 );
 

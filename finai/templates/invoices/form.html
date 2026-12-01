@@ -36,10 +36,7 @@
         <input class="form-control" id="method" name="method" placeholder="e.g. Upwork, bank transfer" value="{{ v.get('method') or '' }}"></div>
     </div>
     {% endif %}
-    <div class="alert alert-secondary small mt-3">
-      <i class="bi bi-journal-check"></i> Issuing the invoice posts <span class="formula">Dr Accounts Receivable / Cr Freelance Project Income</span>
-      (income earned, no cash yet). When the client pays: <span class="formula">Dr Cash (+ Dr Fees) / Cr Accounts Receivable</span>.
-    </div>
+    <p class="small text-body-secondary mt-3">The invoice counts as income you have earned. It becomes cash in your account once the client pays.</p>
     <button class="btn btn-primary">Save invoice</button>
     <a class="btn btn-link" href="{{ url_for('invoices.index') }}">Cancel</a>
   </form>

@@ -5,7 +5,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
   <div>
     <h1 class="page-title h3 mb-0">Budgets &amp; variance · {{ month|monthlabel }}</h1>
-    <div class="text-body-secondary small"><span class="formula">Variance = Actual expense − Budgeted expense</span> · positive = over budget (unfavourable), negative = under budget (favourable)</div>
+    <div class="text-body-secondary small">Set a limit for each category and see how you are doing. Red means over budget.</div>
   </div>
   {{ month_picker('budgets.index', month, prev_month, next_month) }}
 </div>
@@ -27,7 +27,7 @@
       </div>
       <div class="card-body p-0 table-responsive">
         <table class="table table-sm mb-0 align-middle">
-          <thead><tr><th class="ps-3">Category</th><th style="width:130px">Budget</th><th class="num">Actual</th><th class="num">Variance</th><th style="width:120px">Used</th><th class="pe-3">Status</th></tr></thead>
+          <thead><tr><th class="ps-3">Category</th><th style="width:130px">Budget</th><th class="num">Actual</th><th class="num">Over / under</th><th style="width:120px">Used</th><th class="pe-3">Status</th></tr></thead>
           <tbody>
           {% for r in br.rows %}
             <tr>
@@ -44,7 +44,7 @@
           </tbody>
         </table>
       </div>
-      <div class="card-footer small text-body-secondary">Leave a budget empty to remove it. "Platform &amp; Bank Fees" are deducted from invoice payments. Reserve transfers are savings, so they never count against a budget.</div>
+      <div class="card-footer small text-body-secondary">Leave a budget empty to remove it. Money moved to your reserve is savings and does not count as spending.</div>
     </form>
     <form method="post" action="{{ url_for('budgets.copy') }}" class="mt-2">{{ csrf() }}<input type="hidden" name="month" value="{{ month }}">
       <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-files"></i> Copy budgets from {{ prev_month|monthlabel }}</button></form>

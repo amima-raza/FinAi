@@ -2,9 +2,10 @@
 from flask import Blueprint, g, render_template
 
 from .. import accounting as acc
-from .. import nudges, planner
+from .. import nudges, onboarding, planner
 from ..budgeting import budget_report
 from ..db import get_db
+from ..demo_data import account_is_empty, sample_count
 from ..money import add_months, from_cents, month_bounds, month_label, month_range
 from .helpers import login_required
 
@@ -22,6 +23,9 @@ def _context(conn, uid):
 def index():
     conn = get_db()
     uid = g.uid
+    if onboarding.is_blank(conn, uid) and not g.user["is_demo"]:
+        return render_template("dashboard_welcome.html", guide=onboarding.checklist(conn, g.user),
+                               can_load=account_is_empty(conn, uid), samples=sample_count(conn, uid))
     plan, fc = _context(conn, uid)
     months = month_range(add_months(plan["month"], -11), plan["month"])
     series = acc.monthly_series(conn, uid, months)

@@ -1,0 +1,54 @@
+{# Checklist + optional sample data. Used on the Getting started page and the empty dashboard. #}
+{% from "_macros.html" import csrf %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><span class="chip chip-violet"><i class="bi bi-rocket-takeoff"></i></span>Your setup checklist</span>
+        <span class="small text-body-secondary">{{ guide.done }} of {{ guide.total }} done</span>
+      </div>
+      <div class="card-body pt-2">
+        <div class="progress mb-3" role="progressbar" aria-label="Setup progress" aria-valuenow="{{ guide.done }}" aria-valuemin="0" aria-valuemax="{{ guide.total }}">
+          <div class="progress-bar pb-ok" style="width: {{ (guide.done / guide.total * 100)|round|int }}%"></div></div>
+        {% for s in guide.steps %}
+        <div class="d-flex gap-3 align-items-center py-2 {{ 'border-top' if not loop.first }}">
+          <span class="step-dot {{ 'done' if s.done }}" aria-hidden="true"><i class="bi bi-{{ 'check-lg' if s.done else 'circle' }}"></i></span>
+          <div class="flex-grow-1">
+            <div class="fw-semibold">{{ s.title }}
+              <span class="badge {{ 'text-bg-light border' if not s.required else 'text-bg-primary' }} ms-1">{{ 'Needed' if s.required else 'Optional' }}</span>
+              {% if s.done %}<span class="visually-hidden">Done</span>{% endif %}</div>
+            <div class="small text-body-secondary">{{ s.text }}</div>
+          </div>
+          <a class="btn btn-sm {{ 'btn-outline-secondary' if s.done else 'btn-primary' }}" href="{{ s.url }}">{{ s.button }}</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><span class="chip chip-teal"><i class="bi bi-magic"></i></span>Want to look around first?</div>
+      <div class="card-body">
+        {% if current_user['is_demo'] %}
+          <p class="mb-0 text-body-secondary">This is a sample account. All of its records are synthetic (made up).</p>
+        {% elif samples %}
+          <p><span class="data-badge data-demo">Sample data</span> Sample records are loaded in your account. They are synthetic (made up).</p>
+          <form method="post" action="{{ url_for('start.remove') }}" data-confirm="Remove all sample data? Your own records stay.">
+            {{ csrf() }}<button class="btn btn-outline-danger w-100"><i class="bi bi-trash"></i> Remove sample data</button></form>
+        {% elif can_load %}
+          <p>Load a few months of <strong>synthetic</strong> (made-up) income, invoices and expenses to see every screen filled in.
+            It is clearly labelled and you can remove it with one click. Your own records are never touched.</p>
+          <form method="post" action="{{ url_for('start.load') }}">{{ csrf() }}
+            <button class="btn btn-primary w-100"><i class="bi bi-magic"></i> Load sample data</button></form>
+        {% else %}
+          <p class="text-body-secondary mb-0">Sample data can only be added to an account that has no records yet.</p>
+        {% endif %}
+        <hr>
+        <div class="small text-body-secondary">
+          <div class="fw-semibold text-body mb-1">Good to know</div>
+          Everything on this page is optional except the first three steps. You can change any entry later.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

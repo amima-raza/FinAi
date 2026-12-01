@@ -26,7 +26,7 @@
           <input class="form-control" id="forecast_window" name="forecast_window" value="{{ u['forecast_window'] }}"></div>
         <div class="col-sm-6"><label class="form-label" for="ema_alpha">EMA alpha</label>
           <input class="form-control" id="ema_alpha" name="ema_alpha" value="{{ u['ema_alpha'] }}"></div>
-        <div class="col-12 small text-body-secondary">Tax set-aside is a simple planning estimate (a % of income received), not a tax calculation. Consult a tax adviser for real obligations.</div>
+        <div class="col-12 small text-body-secondary">Tax set-aside is only a planning estimate. Ask a tax adviser about what you really owe.</div>
         <div class="col-12"><button class="btn btn-primary">Save settings</button></div>
       </div>
     </form>
@@ -37,16 +37,16 @@
         <div class="col-sm-4"><label class="form-label" for="ocash">Cash &amp; bank</label><input class="form-control" id="ocash" name="cash" value="{{ '%.2f'|format(u['opening_cash_cents']/100) }}"></div>
         <div class="col-sm-4"><label class="form-label" for="oreserve">Reserve fund</label><input class="form-control" id="oreserve" name="reserve" value="{{ '%.2f'|format(u['opening_reserve_cents']/100) }}"></div>
         <div class="col-sm-4"><label class="form-label" for="odate">As of date</label><input type="date" class="form-control" id="odate" name="date" value="{{ u['opening_date'] or '' }}"></div>
-        <div class="col-12 small text-body-secondary">Posted as <span class="formula">Dr Cash, Dr Reserve / Cr Opening Balance Equity</span>.</div>
+        <div class="col-12 small text-body-secondary">The money you had when you started using FINAI.</div>
         <div class="col-12"><button class="btn btn-outline-primary">Update opening balances</button></div>
       </div>
     </form>
 
     {% if u['is_demo'] %}
-    <form method="post" action="{{ url_for('settings.reset_demo') }}" class="card" data-confirm="Regenerate all demo data? Your changes to the demo account will be lost.">{{ csrf() }}
+    <form method="post" action="{{ url_for('settings.reset_demo') }}" class="card" data-confirm="Put this sample account back to its original data? Changes you made to it will be lost.">{{ csrf() }}
       <div class="card-body d-flex justify-content-between align-items-center">
-        <div><span class="data-badge data-demo">Demo data</span> Reset the demo account to fresh synthetic data.</div>
-        <button class="btn btn-outline-danger btn-sm">Reset demo</button>
+        <div><span class="data-badge data-demo">Demo data</span> Put this sample account back to its original synthetic data.</div>
+        <button class="btn btn-outline-danger btn-sm">Reset sample data</button>
       </div>
     </form>
     {% endif %}
@@ -69,7 +69,7 @@
           </tbody>
         </table>
       </div>
-      <div class="card-footer small text-body-secondary">Essential categories (rent, bills, food...) are used to size your reserve target and the shortfall check.</div>
+      <div class="card-footer small text-body-secondary">Tick the categories you must pay every month (rent, bills, food). They are used to size your reserve.</div>
     </form>
     <form method="post" action="{{ url_for('settings.accounts') }}" class="card">{{ csrf() }}<input type="hidden" name="action" value="add">
       <div class="card-header">Add a category</div>

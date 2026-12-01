@@ -74,9 +74,8 @@ def register():
         conn.commit()
         session.clear()
         session["user_id"] = uid
-        flash("Welcome to FINAI! Start by recording income, invoices and expenses, then set your budgets.",
-              "success")
-        return redirect(url_for("dashboard.index"))
+        flash("Welcome to FINAI! Your account is ready and empty. Follow the checklist to get started.", "success")
+        return redirect(url_for("start.index"))
     return render_template("auth/register.html", form={})
 
 

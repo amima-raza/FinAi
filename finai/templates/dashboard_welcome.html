@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<section class="dash-hero mb-3" aria-label="Welcome">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-8">
+      <h1 class="h3 fw-bold mb-2">Welcome to FINAI, {{ current_user['name'].split(' ')[0] }} 👋</h1>
+      <p class="mb-3">Your dashboard is empty because you have not added anything yet. Add your first income and expense and this page
+        will show your balance, savings, budget and forecast.</p>
+      <a class="btn btn-light me-2" style="color:#3730a3" href="{{ url_for('tx.edit', kind='income') }}"><i class="bi bi-plus-lg"></i> Add income</a>
+      <a class="btn btn-outline-light" href="{{ url_for('tx.edit', kind='expense') }}"><i class="bi bi-plus-lg"></i> Add expense</a>
+    </div>
+  </div>
+</section>
+{% include "_getting_started.html" %}
+{% endblock %}

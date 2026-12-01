@@ -27,8 +27,7 @@
   </div></div></div>
 </div>
 <div class="card mt-3"><div class="card-body">
-  {% if bs.balanced %}<i class="bi bi-check-circle-fill text-good"></i> <strong>Assets = Liabilities + Equity</strong> ({{ bs.total_assets|money }} = {{ bs.total_liabilities|money }} + {{ bs.total_equity|money }})
-  {% else %}<i class="bi bi-x-octagon-fill text-danger"></i> The accounting equation does not hold - please report this as a bug.{% endif %}
-  <p class="small text-body-secondary mb-0 mt-2">The reserve fund appears as a separate asset. Moving money into it changes the mix of assets but not the total, which is why it is savings and not an expense.</p>
+  {% if bs.balanced %}<i class="bi bi-check-circle-fill text-good"></i> <strong>Everything adds up</strong> ({{ bs.total_assets|money }} = {{ bs.total_liabilities|money }} + {{ bs.total_equity|money }})
+  {% else %}<i class="bi bi-x-octagon-fill text-danger"></i> The balance sheet does not add up. Please check your records.{% endif %}
 </div></div>
 {% endblock %}
