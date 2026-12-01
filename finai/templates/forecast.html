@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tile %}
+{% block title %}Income forecast{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">Income forecast</h1>
+    <div class="text-body-secondary small">Lightweight statistical forecast from your own monthly history - no machine learning, fully explainable.</div>
+  </div>
+</div>
+
+<form class="card card-body mb-3 no-print" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm-3"><label class="form-label small" for="basis">Income measured as</label>
+      <select class="form-select form-select-sm" name="basis" id="basis">
+        <option value="cash" {{ 'selected' if basis=='cash' }}>Cash received (for spending plans)</option>
+        <option value="accrual" {{ 'selected' if basis=='accrual' }}>Income earned (accrual)</option></select></div>
+    <div class="col-sm-2"><label class="form-label small" for="method">Method</label>
+      <select class="form-select form-select-sm" name="method" id="method">
+        <option value="ema" {{ 'selected' if method=='ema' }}>EMA</option><option value="sma" {{ 'selected' if method=='sma' }}>SMA</option></select></div>
+    <div class="col-sm-2"><label class="form-label small" for="window">SMA window (months)</label>
+      <input type="number" min="1" max="12" class="form-control form-control-sm" name="window" id="window" value="{{ window }}"></div>
+    <div class="col-sm-2"><label class="form-label small" for="alpha">EMA alpha (0.05–0.95)</label>
+      <input type="number" step="0.05" min="0.05" max="0.95" class="form-control form-control-sm" name="alpha" id="alpha" value="{{ alpha }}"></div>
+    <div class="col-sm-3"><button class="btn btn-sm btn-primary">Update forecast</button></div>
+  </div>
+</form>
+
+{% if fc.message %}<div class="alert alert-info small"><i class="bi bi-info-circle"></i> {{ fc.message }}</div>{% endif %}
+
+{% if fc.point is not none %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3 col-6">{{ tile('Forecast · ' ~ fc.future_labels[0], fc.point|money, method|upper ~ (' (n=' ~ window ~ ')' if method=='sma' else ' (α=' ~ alpha ~ ')'), 'graph-up', 'income') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Rough range', (fc.low|money ~ ' – ' ~ fc.high|money) if fc.low is not none else 'n/a', 'forecast ± past RMSE error', 'arrows-expand', 'neutral') }}</div>
+  <div class="col-md-3 col-6">{{ tile('12-month average', fc.avg_12|money, 'min ' ~ (fc.min_12|money) ~ ' · max ' ~ (fc.max_12|money), 'calendar3', 'neutral') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Income volatility', fc.volatility|pct if fc.volatility is not none else 'n/a', 'coefficient of variation (std ÷ mean)', 'activity', 'expense') }}</div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between"><span>Monthly income {{ 'received' if basis=='cash' else 'earned' }}, fitted values and forecast</span>
+    <button class="btn btn-sm btn-link p-0" data-bs-toggle="collapse" data-bs-target="#fcTable">Show table</button></div>
+  <div class="card-body">
+    <div class="chart-box"><canvas id="fcChart" role="img" aria-label="Income history and forecast"></canvas></div>
+    <div class="collapse mt-3" id="fcTable"><table class="table table-sm small">
+      <thead><tr><th>Month</th><th class="num">Actual</th><th class="num">{{ method|upper }} prediction</th></tr></thead>
+      <tbody>{% for i in range(fc.history|length) %}<tr><td>{{ fc.labels[i] }}</td><td class="num">{{ fc.history[i]|money }}</td><td class="num">{{ fc.fitted[i]|money if fc.fitted[i] is not none else '–' }}</td></tr>{% endfor %}
+      {% for i in range(fc.future|length) %}<tr class="fw-semibold"><td>{{ fc.future_labels[i] }} (forecast)</td><td class="num">–</td><td class="num">{{ fc.future[i]|money }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <p class="small text-body-secondary mb-0 mt-2">SMA and EMA produce a flat forecast: the same value for each coming month. The shaded band is only a rough guide based on past errors, not a guarantee.</p>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Accuracy on your history (walk-forward backtest)</div><div class="card-body">
+      <table class="table table-sm">
+        <thead><tr><th>Method</th><th class="num">Months tested</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">MAPE</th><th class="num">Bias</th></tr></thead>
+        <tbody>
+        {% for key, name in [('sma','SMA (n=' ~ window ~ ')'),('ema','EMA (α=' ~ alpha ~ ')'),('naive','Naive (last month)')] %}
+          {% set t = fc.tests[key] %}
+          <tr class="{{ 'fw-semibold' if key == fc.best }}"><td>{{ name }}{% if key == fc.best %} <span class="badge text-bg-light border">lowest MAE</span>{% endif %}</td>
+            <td class="num">{{ t.n }}</td>
+            <td class="num">{{ t.mae|round|int|money if t.mae is not none else '–' }}</td>
+            <td class="num">{{ t.rmse|round|int|money if t.rmse is not none else '–' }}</td>
+            <td class="num">{{ ('%.0f%%'|format(t.mape)) if t.mape is not none else '–' }}</td>
+            <td class="num">{{ t.bias|round|int|money if t.bias is not none else '–' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="small text-body-secondary mb-0">
+        For each past month we forecast it using <em>only earlier months</em>, then compare with what actually happened.
+        A method is only useful if it beats the naive "same as last month" rule.
+        {% if current_user['is_demo'] %}<br><span class="data-badge data-demo">Demo data</span> These errors are computed on <strong>synthetic</strong> demo data and say nothing about real-world accuracy.{% else %}
+        These figures describe your own history only ({{ fc.tests[method].n }} months tested) - with little data they are not reliable evidence of accuracy.{% endif %}
+      </p>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">How the forecast is calculated</div><div class="card-body small">
+      <p><strong>Simple Moving Average</strong>: average of the last <em>n</em> months.<br>
+        <span class="formula">SMA = (X₁ + X₂ + … + Xₙ) / n</span></p>
+      <p><strong>Exponential Moving Average</strong>: recent months count more.<br>
+        <span class="formula">EMA₀ = X₀ ; EMAₜ = α·Xₜ + (1 − α)·EMAₜ₋₁</span><br>
+        Higher α reacts faster to changes; lower α is smoother.</p>
+      <p class="mb-1"><strong>Error measures</strong>: MAE = average absolute error; RMSE = root mean squared error (penalises big misses);
+        MAPE = average % error (months with zero income skipped); Bias = average (forecast − actual), positive means over-forecasting.</p>
+      {% if fc.invoiced_due and fc.invoiced_due|sum > 0 %}
+      <div class="alert alert-secondary py-2 mt-2 mb-0">
+        Already invoiced and due: {% for i in range(fc.future_labels|length) %}{{ fc.future_labels[i] }} {{ fc.invoiced_due[i]|money }}{{ ', ' if not loop.last }}{% endfor %}.
+        This is shown for information and is <strong>not added</strong> to the forecast, because past invoice payments are already part of the history (adding it would double count).
+      </div>{% endif %}
+    </div></div>
+  </div>
+</div>
+
+{% if bt_rows %}
+<div class="card mb-3"><div class="card-header">Backtest detail · {{ method|upper }}</div><div class="card-body p-0 table-responsive">
+  <table class="table table-sm mb-0"><thead><tr><th class="ps-3">Month</th><th class="num">Forecast (made beforehand)</th><th class="num">Actual</th><th class="num pe-3">Error</th></tr></thead>
+  <tbody>{% for r in bt_rows %}<tr><td class="ps-3">{{ r.label }}</td><td class="num">{{ r.predicted|money }}</td><td class="num">{{ r.actual|money }}</td><td class="num pe-3">{{ r.error|money }}</td></tr>{% endfor %}</tbody></table>
+</div></div>
+{% endif %}
+{% endif %}
+
+<div class="card"><div class="card-header">Saved forecasts vs what really happened</div><div class="card-body p-0 table-responsive">
+  <table class="table table-sm mb-0"><thead><tr><th class="ps-3">Month forecast</th><th>Method</th><th>Basis</th><th class="num">Forecast</th><th class="num">Actual</th><th class="num pe-3">Error</th></tr></thead>
+  <tbody>{% for s in saved %}<tr><td class="ps-3">{{ s.label }}</td><td>{{ s.method|upper }}</td><td>{{ s.basis }}</td><td class="num">{{ s.predicted_cents|money }}</td>
+    <td class="num">{{ s.actual|money if s.actual is not none else 'month not finished' }}</td><td class="num pe-3">{{ s.error|money if s.error is not none else '' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="ps-3 text-body-secondary">No saved forecasts yet.</td></tr>{% endfor %}</tbody></table>
+  <p class="small text-body-secondary px-3 py-2 mb-0">Each time you view a forecast, FINAI saves it for the current month (once per method and basis). When the month ends, the actual result appears here. This is a real out-of-sample check.</p>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const c = {{ chart|tojson }};
+  if (document.getElementById("fcChart")) {
+    const series = [
+      { label: "Actual income", data: c.actual, color: "income", points: true },
+      { label: "{{ method|upper }} prediction (past)", data: c.fitted, color: "earned", dash: [5, 4] },
+      { label: "Forecast", data: c.future, color: "income", dash: [2, 3], points: true },
+    ];
+    if (c.low.length) {
+      series.push({ label: "Range low", data: c.low, color: "income", fillTo: false, hidden: false });
+      series.push({ label: "Range high", data: c.high, color: "income", fillTo: "-1" });
+    }
+    const ch = FinCharts.lines("fcChart", c.labels, series);
+    ch.options.plugins.legend.labels.filter = (item) => !item.text.startsWith("Range");
+    ch.update();
+  }
+</script>
+{% endblock %}

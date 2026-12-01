@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environment (recreated by install.bat)
+.venv/
+venv/
+
+# Local database and secret key (created automatically when the app runs)
+instance/
+
+# Datasets supplied separately - not used by the app, not published
+Data/raw/
+# The project report stays on this computer only
+FinAI*Report*.pdf
+
+# Packaging output
+*.zip
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+~$*

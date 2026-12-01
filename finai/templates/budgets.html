@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, month_picker, tile %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">Budgets &amp; variance · {{ month|monthlabel }}</h1>
+    <div class="text-body-secondary small"><span class="formula">Variance = Actual expense − Budgeted expense</span> · positive = over budget (unfavourable), negative = under budget (favourable)</div>
+  </div>
+  {{ month_picker('budgets.index', month, prev_month, next_month) }}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3 col-6">{{ tile('Total budget', br.total_budget|money, '', 'clipboard-check', 'income') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Actual (budgeted categories)', br.total_actual_budgeted|money, ('+ ' ~ (br.unbudgeted_actual|money) ~ ' in categories without a budget') if br.unbudgeted_actual else '', 'cash-stack', 'expense') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Total variance', br.total_variance|money, 'over budget' if br.total_variance > 0 else 'under budget', 'plus-slash-minus', 'neutral') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Alerts', br.over_count ~ ' over · ' ~ br.near_count ~ ' near', 'near = 80% or more used', 'bell', 'neutral') }}</div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <form method="post" action="{{ url_for('budgets.save') }}" class="card">
+      {{ csrf() }}<input type="hidden" name="month" value="{{ month }}">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Set budgets and compare</span>
+        <div class="d-flex gap-2"><button class="btn btn-sm btn-primary">Save budgets</button></div>
+      </div>
+      <div class="card-body p-0 table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th class="ps-3">Category</th><th style="width:130px">Budget</th><th class="num">Actual</th><th class="num">Variance</th><th style="width:120px">Used</th><th class="pe-3">Status</th></tr></thead>
+          <tbody>
+          {% for r in br.rows %}
+            <tr>
+              <td class="ps-3">{{ r.name }}{% if r.essential %} <span class="badge text-bg-light border">essential</span>{% endif %}</td>
+              <td><input class="form-control form-control-sm" name="budget_{{ r.account_id }}" inputmode="decimal" aria-label="Budget for {{ r.name }}"
+                         value="{{ '%.2f'|format(r.budget/100) if r.budget is not none else '' }}" placeholder="–"></td>
+              <td class="num">{{ r.actual|money }}</td>
+              <td class="num {{ 'text-danger' if r.variance and r.variance > 0 else ('text-good' if r.variance and r.variance < 0 else '') }}">
+                {{ ('+' if r.variance > 0 else '') ~ (r.variance|money) if r.variance is not none else '' }}</td>
+              <td>{% if r.pct is not none %}<div class="progress" role="progressbar" aria-label="{{ r.name }} used" aria-valuenow="{{ (r.pct*100)|round|int }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar pb-{{ r.status }}" style="width: {{ [r.pct*100, 100]|min }}%"></div></div><div class="small text-body-secondary">{{ r.pct|pct }}</div>{% endif %}</td>
+              <td class="pe-3">{{ status_badge(r.status) }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer small text-body-secondary">Leave a budget empty to remove it. "Platform &amp; Bank Fees" are deducted from invoice payments. Reserve transfers are savings, so they never count against a budget.</div>
+    </form>
+    <form method="post" action="{{ url_for('budgets.copy') }}" class="mt-2">{{ csrf() }}<input type="hidden" name="month" value="{{ month }}">
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-files"></i> Copy budgets from {{ prev_month|monthlabel }}</button></form>
+  </div>
+  <div class="col-xl-5">
+    <div class="card"><div class="card-header">Budget vs actual</div><div class="card-body">
+      {% if chart.labels %}<div class="chart-box" style="height: {{ 80 + chart.labels|length * 34 }}px"><canvas id="budgetChart" role="img" aria-label="Budget versus actual by category"></canvas></div>
+      {% else %}<p class="text-body-secondary mb-0">Set budgets or record expenses to see the comparison.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const b = {{ chart|tojson }};
+  if (b.labels.length) FinCharts.bars("budgetChart", b.labels, [
+    { label: "Budget", data: b.budget, color: "income" },
+    { label: "Actual", data: b.actual, color: "expense" },
+  ], { indexAxis: "y",
+       scales: { y: { grid: { display: false } }, x: { beginAtZero: true, grid: { color: FinCharts.colors().grid }, ticks: { callback: (v) => FinCharts.money(v) } } } });
+</script>
+{% endblock %}

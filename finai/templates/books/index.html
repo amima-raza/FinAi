@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "_macros.html" import month_picker %}
+{% block title %}Accounting{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">Accounting overview</h1>
+    <div class="text-body-secondary small">Cash basis vs accrual basis, built from the double-entry journal.</div>
+  </div>
+  {{ month_picker('books.index', month) }}
+</div>
+
+<div class="card mb-3"><div class="card-body d-flex flex-wrap gap-4 align-items-center">
+  {% if problems %}
+    <div class="text-danger"><i class="bi bi-x-octagon"></i> <strong>Integrity check failed</strong>
+      <ul class="mb-0">{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul></div>
+  {% else %}
+    <div><i class="bi bi-check-circle-fill text-good"></i> <strong>Books are balanced</strong>
+      <div class="small text-body-secondary">Every journal entry has Debit = Credit; trial balance balances; Assets = Liabilities + Equity; A/R matches unpaid invoices.</div></div>
+  {% endif %}
+  <div class="ms-auto small tabular">
+    Assets {{ bs.total_assets|money }} = Liabilities {{ bs.total_liabilities|money }} + Equity {{ bs.total_equity|money }}
+  </div>
+</div></div>
+
+<div class="row g-3 mb-3">
+  {% for st, title, help in [(cash_is, 'Cash basis', 'Income counted when money is RECEIVED. Shows what actually came into your account.'),
+                              (accr_is, 'Accrual basis', 'Income counted when it is EARNED (invoice issued), even if unpaid. Shows the work you did.')] %}
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">{{ title }} · {{ month|monthlabel }}</div><div class="card-body">
+      <p class="explain">{{ help }}</p>
+      <table class="table table-sm">
+        <thead><tr><th>Income</th><th class="num"></th></tr></thead>
+        <tbody>
+          {% for i in st.income %}<tr><td>{{ i.name }}</td><td class="num">{{ i.amount|money }}</td></tr>{% else %}<tr><td class="text-body-secondary">Nothing recorded</td><td></td></tr>{% endfor %}
+          <tr class="fw-semibold"><td>Total income</td><td class="num">{{ st.total_income|money }}</td></tr>
+        </tbody>
+        <thead><tr><th>Expenses</th><th class="num"></th></tr></thead>
+        <tbody>
+          {% for e in st.expenses %}<tr><td>{{ e.name }}</td><td class="num">{{ e.amount|money }}</td></tr>{% else %}<tr><td class="text-body-secondary">Nothing recorded</td><td></td></tr>{% endfor %}
+          <tr class="fw-semibold"><td>Total expenses</td><td class="num">{{ st.total_expenses|money }}</td></tr>
+          <tr class="fw-bold border-top"><td>Net {{ 'surplus' if st.net >= 0 else 'deficit' }}</td><td class="num">{{ st.net|money }}</td></tr>
+        </tbody>
+      </table>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card"><div class="card-header">Why the two can differ</div><div class="card-body small">
+  <ul class="mb-2">
+    <li>An invoice issued this month but paid next month appears in <strong>accrual</strong> income now and in <strong>cash</strong> income next month - never in both for the same period.</li>
+    <li>Transfers to the reserve fund are <strong>not expenses</strong> under either basis: money only moves from Cash to the Reserve (both are your assets).</li>
+    <li>A written-off invoice is a <em>bad-debt expense</em> on the accrual basis; on the cash basis nothing happened because no cash moved.</li>
+  </ul>
+  <a href="{{ url_for('books.journal') }}">View the journal</a> · <a href="{{ url_for('books.trial_balance') }}">Trial balance</a> · <a href="{{ url_for('books.balance_sheet') }}">Balance sheet</a>
+</div></div>
+{% endblock %}

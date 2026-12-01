@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, tile %}
+{% block title %}Invoices{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">Invoices &amp; receivables</h1>
+    <div class="text-body-secondary small">An invoice records income when it is <strong>earned</strong> (accrual basis). The cash arrives later as a payment.</div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('invoices.edit') }}"><i class="bi bi-plus-lg"></i> New invoice</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3 col-6">{{ tile('Total invoiced (earned)', summary.earned|money, '', 'receipt', 'earned') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Received', summary.received|money, '', 'check2-circle', 'income') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Outstanding (A/R)', summary.outstanding|money, 'of which overdue: ' ~ (summary.overdue|money), 'hourglass-split', 'neutral') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Written off', summary.written_off|money, 'recorded as bad debt', 'x-circle', 'expense') }}</div>
+</div>
+
+<ul class="nav nav-pills mb-3 small">
+  {% for key, label in [(None,'All'),('open','Unpaid'),('overdue','Overdue'),('partial','Partly paid'),('paid','Paid'),('written off','Written off')] %}
+    <li class="nav-item"><a class="nav-link {{ 'active' if status == key }}" href="{{ url_for('invoices.index', status=key) if key else url_for('invoices.index') }}">{{ label }}</a></li>
+  {% endfor %}
+</ul>
+
+<div class="card"><div class="card-body p-0 table-responsive">
+  <table class="table table-hover mb-0 align-middle">
+    <thead><tr><th class="ps-3">Number</th><th>Client</th><th>Issued</th><th>Due</th><th class="num">Amount</th><th class="num">Received</th><th class="num">Outstanding</th><th class="pe-3">Status</th></tr></thead>
+    <tbody>
+    {% for i in rows %}
+      <tr>
+        <td class="ps-3"><a href="{{ url_for('invoices.view', invoice_id=i.id) }}">{{ i.number }}</a></td>
+        <td>{{ i.client }}<div class="small text-body-secondary">{{ i.description or '' }}</div></td>
+        <td class="text-nowrap">{{ i.issue_date }}</td><td class="text-nowrap">{{ i.due_date }}</td>
+        <td class="num">{{ i.amount_cents|money }}</td><td class="num">{{ i.received|money }}</td><td class="num">{{ i.outstanding|money }}</td>
+        <td class="pe-3">{{ status_badge(i.status) }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="ps-3 text-body-secondary">No invoices here yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

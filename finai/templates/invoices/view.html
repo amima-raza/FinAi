@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, status_badge, delete_button %}
+{% block title %}Invoice {{ inv.number }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div>
+    <a href="{{ url_for('invoices.index') }}" class="small"><i class="bi bi-arrow-left"></i> All invoices</a>
+    <h1 class="page-title h3 mb-0">Invoice {{ inv.number }} {{ status_badge(inv.status) }}</h1>
+    <div class="text-body-secondary">{{ inv.client }}{{ ' · ' ~ inv.description if inv.description }}</div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if not inv.written_off %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('invoices.edit', invoice_id=inv.id) }}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+    {{ delete_button(url_for('invoices.delete', invoice_id=inv.id), 'Delete this invoice, its payments and journal entries?', ' Delete', 'btn btn-sm btn-outline-danger', url_for('invoices.index')) }}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body">
+      <table class="table table-sm mb-0">
+        <tr><td>Issued (income earned)</td><td class="num">{{ inv.issue_date }}</td></tr>
+        <tr><td>Due</td><td class="num">{{ inv.due_date }}</td></tr>
+        <tr><td>Invoice amount</td><td class="num fw-semibold">{{ inv.amount_cents|money }}</td></tr>
+        <tr><td>Received so far</td><td class="num">{{ inv.received|money }}</td></tr>
+        <tr><td>Outstanding (in Accounts Receivable)</td><td class="num fw-semibold">{{ inv.outstanding|money }}</td></tr>
+        {% if inv.written_off %}<tr><td>Written off on</td><td class="num">{{ inv.written_off_date }}</td></tr>{% endif %}
+      </table>
+    </div></div>
+
+    {% if inv.outstanding > 0 %}
+    <div class="card mb-3"><div class="card-header">Record a payment</div><div class="card-body">
+      <form method="post" action="{{ url_for('invoices.add_receipt', invoice_id=inv.id) }}">
+        {{ csrf() }}
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small" for="rdate">Date received</label>
+            <input type="date" class="form-control form-control-sm" id="rdate" name="date" value="{{ today }}" required></div>
+          <div class="col-6"><label class="form-label small" for="ramount">Amount settled</label>
+            <input class="form-control form-control-sm" id="ramount" name="amount" inputmode="decimal" value="{{ '%.2f'|format(inv.outstanding/100) }}" required></div>
+          <div class="col-6"><label class="form-label small" for="rfee">Fee deducted (optional)</label>
+            <input class="form-control form-control-sm" id="rfee" name="fee" inputmode="decimal" placeholder="0.00"></div>
+          <div class="col-6"><label class="form-label small" for="rmethod">Paid via</label>
+            <input class="form-control form-control-sm" id="rmethod" name="method" placeholder="Bank, Payoneer..."></div>
+        </div>
+        <p class="small text-body-secondary mt-2 mb-2">If a platform keeps a fee, enter the full amount settled and the fee: cash received = amount − fee, and the fee is recorded as an expense.</p>
+        <button class="btn btn-sm btn-primary">Record payment</button>
+      </form>
+    </div></div>
+    <div class="card mb-3"><div class="card-header">Client will not pay?</div><div class="card-body">
+      <form method="post" action="{{ url_for('invoices.write_off', invoice_id=inv.id) }}" class="d-flex gap-2 align-items-end"
+            data-confirm="Write off the outstanding amount as a bad debt?">
+        {{ csrf() }}
+        <div><label class="form-label small" for="wdate">Write-off date</label><input type="date" class="form-control form-control-sm" id="wdate" name="date" value="{{ today }}"></div>
+        <button class="btn btn-sm btn-outline-danger">Write off {{ inv.outstanding|money }}</button>
+      </form>
+      <p class="small text-body-secondary mt-2 mb-0">Posts <span class="formula">Dr Bad Debts / Cr Accounts Receivable</span>. The income stays recorded as earned; the loss is a separate expense.</p>
+    </div></div>
+    {% elif inv.written_off %}
+    <form method="post" action="{{ url_for('invoices.restore', invoice_id=inv.id) }}">{{ csrf() }}
+      <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-counterclockwise"></i> Reverse write-off</button></form>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-header">Payments received</div><div class="card-body p-0">
+      <table class="table mb-0">
+        <thead><tr><th class="ps-3">Date</th><th>Via</th><th class="num">Settled</th><th class="num">Fee</th><th class="num">Cash in</th><th class="pe-3"></th></tr></thead>
+        <tbody>
+        {% for r in receipts %}<tr><td class="ps-3">{{ r.date }}</td><td>{{ r.method or '' }}</td><td class="num">{{ r.amount_cents|money }}</td>
+          <td class="num">{{ r.fee_cents|money }}</td><td class="num">{{ (r.amount_cents - r.fee_cents)|money }}</td>
+          <td class="pe-3 text-end">{{ delete_button(url_for('invoices.delete_receipt', receipt_id=r.id), 'Delete this payment?') }}</td></tr>
+        {% else %}<tr><td colspan="6" class="ps-3 text-body-secondary">No payments yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+
+    <div class="card"><div class="card-header">Journal entries for this invoice</div><div class="card-body">
+      {% for e in journal %}
+        <div class="journal-entry pb-2 mb-2">
+          <div class="small text-body-secondary">{{ e.date }} · {{ e.description }}</div>
+          <table class="table table-sm table-borderless mb-0 small">
+            {% for l in e.lines %}<tr>
+              <td class="{{ 'credit-line' if l.credit_cents }}">{{ 'Dr' if l.debit_cents else 'Cr' }} {{ l.name }}</td>
+              <td class="num">{{ l.debit_cents|money if l.debit_cents else '' }}</td><td class="num">{{ l.credit_cents|money if l.credit_cents else '' }}</td></tr>{% endfor %}
+          </table>
+        </div>
+      {% endfor %}
+      <p class="small text-body-secondary mb-0">Notice that income is credited only once (when the invoice was issued). Payments credit Accounts Receivable instead.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

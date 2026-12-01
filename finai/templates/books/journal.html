@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Journal{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">General journal</h1>
+    <div class="text-body-secondary small">Every transaction as debit and credit lines. Total debits always equal total credits.</div>
+  </div>
+  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.export', what='journal') }}"><i class="bi bi-download"></i> Export CSV</a>
+</div>
+
+<form class="card card-body mb-3 no-print" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm-3"><label class="form-label small" for="month">Month</label>
+      <input type="month" class="form-control form-control-sm" id="month" name="month" value="{{ month }}"></div>
+    <div class="col-sm-4"><label class="form-label small" for="account">Account</label>
+      <select class="form-select form-select-sm" id="account" name="account"><option value="">All accounts</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.id == account_id }}>{{ a.code }} · {{ a.name }}</option>{% endfor %}</select></div>
+    <div class="col-sm-5 d-flex gap-2"><button class="btn btn-sm btn-outline-primary">Filter</button>
+      {% if account_id %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('books.ledger', account_id=account_id) }}">Open ledger for this account</a>{% endif %}
+      <a class="btn btn-sm btn-link" href="{{ url_for('books.journal') }}">Clear</a></div>
+  </div>
+</form>
+
+<div class="row g-3">
+  <div class="col-lg-9">
+    <div class="card"><div class="card-body p-0 table-responsive">
+      <table class="table table-sm mb-0 align-middle">
+        <thead><tr><th class="ps-3">Date</th><th>#</th><th>Account / description</th><th class="num">Debit</th><th class="num pe-3">Credit</th></tr></thead>
+        <tbody>
+        {% for e in entries %}
+          <tr class="table-group-divider"><td class="ps-3 text-nowrap fw-semibold">{{ e.date }}</td><td class="text-body-secondary small">{{ e.id }}</td>
+            <td colspan="3" class="fw-semibold small">{{ e.description }} <span class="badge text-bg-light border">{{ e.source_type }}</span></td></tr>
+          {% for l in e.lines %}
+          <tr><td></td><td></td>
+            <td class="{{ 'ps-4' if l.credit_cents }}"><a class="text-decoration-none" href="{{ url_for('books.ledger', account_id=l.account_id) }}">{{ l.code }} {{ l.name }}</a></td>
+            <td class="num">{{ l.debit_cents|money if l.debit_cents else '' }}</td><td class="num pe-3">{{ l.credit_cents|money if l.credit_cents else '' }}</td></tr>
+          {% endfor %}
+        {% else %}
+          <tr><td colspan="5" class="ps-3 text-body-secondary">No journal entries.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div></div>
+    {% if entries|length >= 300 %}<p class="small text-body-secondary mt-2">Showing the latest 300 entries. Filter by month to see older ones, or export the CSV.</p>{% endif %}
+  </div>
+  <div class="col-lg-3">
+    <div class="card"><div class="card-header">Ledgers</div><div class="list-group list-group-flush small">
+      {% for a in accounts %}<a class="list-group-item list-group-item-action d-flex justify-content-between" href="{{ url_for('books.ledger', account_id=a.id) }}"><span>{{ a.code }} {{ a.name }}</span><span class="text-body-secondary">{{ a.type }}</span></a>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

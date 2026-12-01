@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_macros.html" import nudge %}
+{% block title %}Nudges & Tips{% endblock %}
+{% block content %}
+<h1 class="page-title h3">Nudges &amp; tips</h1>
+<p class="text-body-secondary">Short reminders based on your own numbers. They are written to inform, not to judge, following the
+  behavioural-finance research in the project report (e.g. "The budgeting app trap").</p>
+<div class="row g-3">
+  <div class="col-lg-7">
+    {% for n in tips %}{{ nudge(n) }}{% else %}<div class="card"><div class="card-body">No reminders right now - everything looks on track.</div></div>{% endfor %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-header">How nudges are chosen</div><div class="card-body small">
+      <ul class="mb-0">
+        <li><strong>Budget alerts</strong>: a category reaches 80% of its budget (tip) or goes over it (heads-up).</li>
+        <li><strong>Reserve health</strong>: reserve fund compared with your monthly essential costs and your target ({{ current_user['reserve_target_months']|round(1) }} months).</li>
+        <li><strong>Good month</strong>: income received this month is more than 20% above your 12-month average → suggestion to save the extra.</li>
+        <li><strong>Forecast gap</strong>: forecast income is below essential costs → check whether the reserve can cover it.</li>
+        <li><strong>Cash shortfall</strong>: cash after essentials and tax is negative.</li>
+        <li><strong>Overdue invoices</strong>: money earned but not received after the due date.</li>
+        <li><strong>Volatility</strong>: income varies more than 40% around its average (coefficient of variation).</li>
+      </ul>
+      <p class="mt-2 mb-0">Each message has an icon and a label as well as a colour, so it is readable without colour.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

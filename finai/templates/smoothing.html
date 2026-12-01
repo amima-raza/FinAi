@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, tile, delete_button %}
+{% block title %}Income smoothing{% endblock %}
+{% block content %}
+<h1 class="page-title h3 mb-0">Income smoothing &amp; reserve fund</h1>
+<p class="text-body-secondary small">Pay yourself a steady "salary": save the surplus in high months, draw on the reserve in low months.
+  Moving money to the reserve is a <strong>transfer between your own accounts, not an expense</strong>.</p>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3 col-6">{{ tile('Reserve fund', plan.reserve|money, ('%.1f months of essentials'|format(plan.reserve_months)) if plan.reserve_months is not none else '', 'piggy-bank', 'reserve') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Reserve target', plan.reserve_target|money, current_user['reserve_target_months']|round(1) ~ ' × essentials of ' ~ (plan.essential_monthly|money) ~ ' (' ~ plan.essential_source ~ ')', 'bullseye', 'neutral') }}</div>
+  <div class="col-md-3 col-6">{{ tile('Monthly baseline ("salary")', plan.baseline|money, plan.baseline_source, 'calendar-check', 'income') }}</div>
+  <div class="col-md-3 col-6">
+    {% set prog = (plan.reserve / plan.reserve_target) if plan.reserve_target else 0 %}
+    <div class="card stat-tile h-100"><div class="card-body">
+      <div class="label">Progress to target</div><div class="value">{{ prog|pct }}</div>
+      <div class="progress mt-2" role="progressbar" aria-label="Reserve progress" aria-valuenow="{{ (prog*100)|round|int }}" aria-valuemin="0" aria-valuemax="100">
+        <div class="progress-bar pb-ok" style="width: {{ [prog*100, 100]|min }}%"></div></div>
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-header">This month's allocation plan · {{ plan.month_label }}</div><div class="card-body">
+      <table class="table table-sm">
+        <tbody>
+          <tr><td><span class="badge text-bg-light border">1</span> Cleared cash available <div class="small text-body-secondary">Cash &amp; bank balance. Unpaid invoices ({{ plan.receivables|money }}) are <em>not</em> counted.</div></td><td class="num">{{ plan.cash|money }}</td></tr>
+          <tr><td><span class="badge text-bg-light border">2</span> Essential expenses still to pay <div class="small text-body-secondary">{{ plan.essential_monthly|money }} expected − {{ plan.essential_spent|money }} already paid</div></td><td class="num">− {{ plan.essentials_remaining|money }}</td></tr>
+          <tr><td><span class="badge text-bg-light border">3</span> Tax provision <div class="small text-body-secondary">{{ current_user['tax_rate_pct'] }}% of income received this month ({{ plan.income_this_month|money }})</div></td><td class="num">− {{ plan.tax|money }}</td></tr>
+          <tr><td><span class="badge text-bg-light border">4</span> Suggested reserve contribution
+            <div class="small text-body-secondary">Larger of your savings rule ({{ current_user['savings_rule_pct'] }}% = {{ plan.base_saving|money }}) and income above the baseline ({{ plan.surplus_above_baseline|money }}){{ ', capped at what is needed to reach the target' if plan.reserve < plan.reserve_target }}; never more than the cash left.
+            {% if plan.saved_this_month %} Already saved this month: {{ plan.saved_this_month|money }}.{% endif %}</div></td><td class="num">− {{ plan.suggested_saving|money }}</td></tr>
+          <tr class="fw-bold border-top"><td><span class="badge text-bg-light border">5</span> Safe to spend (flexible spending)</td><td class="num">{{ plan.safe_to_spend|money }}</td></tr>
+          <tr><td><span class="badge text-bg-light border">6</span> Shortfall check</td><td class="num">
+            {% if plan.shortfall %}<span class="text-danger">gap {{ plan.shortfall|money }}</span>{% else %}<span class="text-good"><i class="bi bi-check-circle"></i> none</span>{% endif %}</td></tr>
+        </tbody>
+      </table>
+      {% if plan.shortfall %}
+        <div class="alert alert-warning small mb-0"><i class="bi bi-exclamation-triangle"></i>
+          Cash does not cover this month's essentials. The reserve can cover {{ plan.reserve_cover|money }}{% if plan.uncovered %}; {{ plan.uncovered|money }} remains uncovered - consider following up on unpaid invoices{% endif %}.</div>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-header">Move money</div><div class="card-body">
+      {% if plan.suggested_saving > 0 %}
+      <form method="post" action="{{ url_for('smoothing.transfer') }}" class="mb-3">
+        {{ csrf() }}<input type="hidden" name="direction" value="deposit"><input type="hidden" name="amount" value="{{ '%.2f'|format(plan.suggested_saving/100) }}">
+        <input type="hidden" name="note" value="Suggested saving for {{ plan.month_label }}"><input type="hidden" name="date" value="{{ today }}">
+        <button class="btn btn-success w-100"><i class="bi bi-piggy-bank"></i> Apply suggestion: save {{ plan.suggested_saving|money }}</button>
+      </form>
+      {% endif %}
+      {% if plan.shortfall and plan.reserve_cover %}
+      <form method="post" action="{{ url_for('smoothing.transfer') }}" class="mb-3">
+        {{ csrf() }}<input type="hidden" name="direction" value="withdraw"><input type="hidden" name="amount" value="{{ '%.2f'|format(plan.reserve_cover/100) }}">
+        <input type="hidden" name="note" value="Cover shortfall {{ plan.month_label }}"><input type="hidden" name="date" value="{{ today }}">
+        <button class="btn btn-outline-primary w-100"><i class="bi bi-arrow-down-circle"></i> Cover shortfall: withdraw {{ plan.reserve_cover|money }}</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('smoothing.transfer') }}">
+        {{ csrf() }}
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small" for="direction">Direction</label>
+            <select class="form-select form-select-sm" id="direction" name="direction"><option value="deposit">Cash → Reserve</option><option value="withdraw">Reserve → Cash</option></select></div>
+          <div class="col-6"><label class="form-label small" for="tamount">Amount</label>
+            <input class="form-control form-control-sm" id="tamount" name="amount" inputmode="decimal" required placeholder="0.00"></div>
+          <div class="col-6"><label class="form-label small" for="tdate">Date</label>
+            <input type="date" class="form-control form-control-sm" id="tdate" name="date" value="{{ today }}"></div>
+          <div class="col-6"><label class="form-label small" for="tnote">Note</label>
+            <input class="form-control form-control-sm" id="tnote" name="note"></div>
+        </div>
+        <button class="btn btn-sm btn-primary mt-2">Record transfer</button>
+      </form>
+      <p class="small text-body-secondary mt-2 mb-0">Journal: <span class="formula">Dr Reserve Fund / Cr Cash</span> (save) or <span class="formula">Dr Cash / Cr Reserve Fund</span> (withdraw). Total assets do not change.</p>
+    </div></div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Simulation on your history: what if you had paid yourself a fixed baseline?</span>
+    <form method="get" class="d-flex gap-2 align-items-center small no-print">
+      <label for="baseline" class="text-nowrap">Baseline</label><input class="form-control form-control-sm" style="width:110px" name="baseline" id="baseline" value="{{ '%.2f'|format(sim_baseline/100) }}">
+      <label for="start_reserve" class="text-nowrap">Starting reserve</label><input class="form-control form-control-sm" style="width:110px" name="start_reserve" id="start_reserve" value="{{ '%.2f'|format(start_reserve/100) }}">
+      <button class="btn btn-sm btn-outline-primary">Run</button>
+    </form>
+  </div>
+  <div class="card-body">
+    {% if sim %}
+    <div class="row g-3">
+      <div class="col-lg-8"><div class="chart-box"><canvas id="simChart" role="img" aria-label="Income versus smoothed pay"></canvas></div>
+        <div class="chart-box sm mt-3"><canvas id="simReserve" role="img" aria-label="Simulated reserve balance"></canvas></div></div>
+      <div class="col-lg-4 small">
+        <table class="table table-sm">
+          <tr><td>Months simulated</td><td class="num">{{ sim.summary.months }}</td></tr>
+          <tr><td>Month-to-month variation of income (std. dev.)</td><td class="num">{{ sim.summary.raw_std|round|int|money }}</td></tr>
+          <tr><td>Variation of smoothed pay (std. dev.)</td><td class="num">{{ sim.summary.smoothed_std|round|int|money }}</td></tr>
+          <tr class="fw-semibold"><td>Reduction in variation</td><td class="num">{{ '%.0f%%'|format(sim.summary.reduction_pct) }}</td></tr>
+          <tr><td>Months where the reserve ran short</td><td class="num">{{ sim.summary.shortfall_months }}</td></tr>
+          <tr><td>Total saved / withdrawn</td><td class="num">{{ sim.summary.total_saved|money }} / {{ sim.summary.total_withdrawn|money }}</td></tr>
+          <tr><td>Lowest reserve balance</td><td class="num">{{ sim.summary.min_reserve|money }}</td></tr>
+          <tr><td>Ending reserve</td><td class="num">{{ sim.summary.end_reserve|money }}</td></tr>
+        </table>
+        <p class="text-body-secondary">Rule each month: if after-tax income ≥ baseline, save the difference; otherwise withdraw the gap from the reserve (if available).
+          This is a <strong>what-if simulation</strong> - it does not change your records.
+          {% if current_user['is_demo'] %}<span class="data-badge data-demo">Demo data</span> Based on synthetic demo history.{% endif %}</p>
+      </div>
+    </div>
+    <button class="btn btn-sm btn-link p-0 mt-2" data-bs-toggle="collapse" data-bs-target="#simTable">Show month-by-month table</button>
+    <div class="collapse" id="simTable"><div class="table-responsive"><table class="table table-sm small mt-2">
+      <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Tax</th><th class="num">Saved</th><th class="num">Withdrawn</th><th class="num">Smoothed pay</th><th class="num">Shortfall</th><th class="num">Reserve</th></tr></thead>
+      <tbody>{% for r in sim.rows %}<tr><td>{{ r.label }}</td><td class="num">{{ r.income|money }}</td><td class="num">{{ r.tax|money }}</td><td class="num">{{ r.deposit|money }}</td><td class="num">{{ r.withdraw|money }}</td><td class="num">{{ r.pay|money }}</td><td class="num">{{ r.shortfall|money }}</td><td class="num">{{ r.reserve|money }}</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+    {% else %}<p class="text-body-secondary mb-0">Record at least one full month of income to run the simulation.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header">What-if scenario (type any incomes)</div>
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end mb-3 no-print">
+      <div class="col-md-6"><label class="form-label small" for="scenario">Monthly incomes, comma separated</label>
+        <input class="form-control form-control-sm" id="scenario" name="scenario" value="{{ scenario_text }}"></div>
+      <div class="col-md-2"><label class="form-label small" for="sc_baseline">Baseline</label>
+        <input class="form-control form-control-sm" id="sc_baseline" name="sc_baseline" value="{{ scenario.baseline_input if scenario else 600 }}"></div>
+      <div class="col-md-2"><label class="form-label small" for="sc_reserve">Starting reserve</label>
+        <input class="form-control form-control-sm" id="sc_reserve" name="sc_reserve" value="{{ scenario.reserve_input if scenario else 300 }}"></div>
+      <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100">Simulate</button></div>
+    </form>
+    {% if scenario_error %}<div class="alert alert-danger small">{{ scenario_error }}</div>{% endif %}
+    {% if scenario %}
+    <div class="row g-3">
+      <div class="col-lg-8"><div class="chart-box sm"><canvas id="scChart" role="img" aria-label="Scenario simulation"></canvas></div></div>
+      <div class="col-lg-4 small">
+        <p>Income varies from <strong>{{ (scenario.rows|map(attribute='income')|min)|money }}</strong> to <strong>{{ (scenario.rows|map(attribute='income')|max)|money }}</strong>.
+          With a baseline of {{ scenario.summary.baseline|money }}, spending money varies by {{ scenario.summary.smoothed_std|round|int|money }} instead of {{ scenario.summary.raw_std|round|int|money }}
+          ({{ '%.0f%%'|format(scenario.summary.reduction_pct) }} steadier).</p>
+        <p>Short months: {{ scenario.summary.shortfall_months }} · ending reserve {{ scenario.summary.end_reserve|money }}.</p>
+        <p class="text-body-secondary">Example from the report: $1,000 then $200 - saving $400 in the good month lets you still have $600 in the bad one.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card"><div class="card-header">Reserve transfers</div><div class="card-body p-0 table-responsive">
+  <table class="table table-sm mb-0"><thead><tr><th class="ps-3">Date</th><th>Direction</th><th>Note</th><th class="num">Amount</th><th class="pe-3"></th></tr></thead>
+  <tbody>{% for t in transfers %}<tr><td class="ps-3">{{ t.date }}</td><td>{{ 'Cash → Reserve' if t.direction == 'deposit' else 'Reserve → Cash' }}</td><td>{{ t.note or '' }}</td>
+    <td class="num">{{ t.amount_cents|money }}</td><td class="pe-3 text-end">{{ delete_button(url_for('smoothing.delete_transfer', transfer_id=t.id), 'Delete this transfer?') }}</td></tr>
+  {% else %}<tr><td colspan="5" class="ps-3 text-body-secondary">No transfers yet.</td></tr>{% endfor %}</tbody></table>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const ch = {{ charts|tojson }};
+  if (ch.sim) {
+    FinCharts.bars("simChart", ch.sim.labels, [
+      { label: "After-tax income (actual, varies)", data: ch.sim.income, color: "income" },
+      { label: "Smoothed pay (baseline + reserve)", data: ch.sim.pay, color: "earned", type: "line", points: true },
+    ]);
+    FinCharts.lines("simReserve", ch.sim.labels, [{ label: "Simulated reserve balance", data: ch.sim.reserve, color: "reserve", points: true }],
+      { plugins: { title: { display: true, text: "Simulated reserve balance", align: "start" }, legend: { display: false },
+        tooltip: { callbacks: { label: (c) => "Reserve: " + FinCharts.moneyExact(c.raw) } } } });
+  }
+  if (ch.scenario) {
+    FinCharts.bars("scChart", ch.scenario.labels, [
+      { label: "Income", data: ch.scenario.income, color: "income" },
+      { label: "Smoothed pay", data: ch.scenario.pay, color: "earned", type: "line", points: true },
+      { label: "Reserve balance", data: ch.scenario.reserve, color: "reserve", type: "line", points: true, dash: [4, 3] },
+    ]);
+  }
+</script>
+{% endblock %}

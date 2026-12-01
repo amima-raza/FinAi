@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Ledger · {{ account.name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('books.journal') }}" class="small"><i class="bi bi-arrow-left"></i> Journal</a>
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">Ledger: {{ account.code }} {{ account.name }}</h1>
+    <div class="text-body-secondary small">Type: {{ account.type }} ·
+      {{ 'Debit-normal (balance = debits − credits)' if account.type in ('asset','expense') else 'Credit-normal (balance = credits − debits)' }}</div>
+  </div>
+  <form method="get" action="" onsubmit="location.href='{{ url_for('books.ledger', account_id=0) }}'.replace('/0', '/' + this.a.value); return false;">
+    <select name="a" class="form-select form-select-sm" onchange="this.form.onsubmit()" aria-label="Choose account">
+      {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.id == account.id }}>{{ a.code }} {{ a.name }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+<div class="card"><div class="card-body p-0 table-responsive">
+  <table class="table table-sm table-hover mb-0">
+    <thead><tr><th class="ps-3">Date</th><th>Description</th><th class="num">Debit</th><th class="num">Credit</th><th class="num pe-3">Balance</th></tr></thead>
+    <tbody>
+    {% for r in rows %}<tr><td class="ps-3 text-nowrap">{{ r.date }}</td><td>{{ r.description }}</td>
+      <td class="num">{{ r.debit_cents|money if r.debit_cents else '' }}</td><td class="num">{{ r.credit_cents|money if r.credit_cents else '' }}</td>
+      <td class="num pe-3 fw-semibold">{{ r.balance|money }}</td></tr>
+    {% else %}<tr><td colspan="5" class="ps-3 text-body-secondary">No entries in this account.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

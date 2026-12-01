@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import delete_button %}
+{% set is_income = kind == 'income' %}
+{% block title %}{{ 'Income' if is_income else 'Expenses' }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">{{ 'Income' if is_income else 'Expenses' }}</h1>
+    <div class="text-body-secondary small">
+      {% if is_income %}Money received straight away (e.g. platform payouts, cash jobs). For work you bill and get paid for later, use <a href="{{ url_for('invoices.index') }}">Invoices</a>.
+      {% else %}Money you paid. Each expense is posted as <span class="formula">Dr Expense / Cr Cash</span>.{% endif %}
+    </div>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('tx.edit', kind=kind) }}"><i class="bi bi-plus-lg"></i> Add {{ 'income' if is_income else 'expense' }}</a>
+</div>
+
+<form class="card card-body mb-3 no-print" method="get">
+  <div class="row g-2 align-items-end">
+    <div class="col-sm-3"><label class="form-label small" for="month">Month</label>
+      <input type="month" class="form-control form-control-sm" id="month" name="month" value="{{ month }}"></div>
+    <div class="col-sm-3"><label class="form-label small" for="account">Category</label>
+      <select class="form-select form-select-sm" id="account" name="account"><option value="">All categories</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.id == account_id }}>{{ a.name }}</option>{% endfor %}</select></div>
+    <div class="col-sm-3"><label class="form-label small" for="q">Search</label>
+      <input class="form-control form-control-sm" id="q" name="q" value="{{ q }}" placeholder="description or {{ 'client' if is_income else 'payee' }}"></div>
+    <div class="col-sm-3 d-flex gap-2">
+      <button class="btn btn-sm btn-outline-primary">Filter</button>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('tx.income' if is_income else 'tx.expenses', month=this_month) }}">This month</a>
+      <a class="btn btn-sm btn-link" href="{{ url_for('tx.income' if is_income else 'tx.expenses') }}">Clear</a>
+    </div>
+  </div>
+</form>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between"><span>{{ rows|length }} record(s)</span><span>Total: <strong class="tabular">{{ total|money }}</strong></span></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead><tr><th class="ps-3">Date</th><th>Category</th><th>{{ 'Client / source' if is_income else 'Payee' }}</th><th>Description</th><th class="num">Amount</th><th class="pe-3 no-print"></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="ps-3 text-nowrap">{{ r.date }}</td><td>{{ r.account }}</td><td>{{ r.party or '' }}</td><td>{{ r.description or '' }}</td>
+          <td class="num">{{ r.amount_cents|money }}</td>
+          <td class="pe-3 text-end text-nowrap no-print">
+            <a class="btn btn-sm btn-link p-0 me-2" href="{{ url_for('tx.edit', kind=kind, tx_id=r.id) }}" title="Edit" aria-label="Edit"><i class="bi bi-pencil"></i></a>
+            {{ delete_button(url_for('tx.delete', tx_id=r.id), 'Delete this record and its journal entry?') }}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="ps-3 text-body-secondary">No records found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_income %}
+<div class="card">
+  <div class="card-header d-flex justify-content-between"><span>Invoice payments received {{ '(' ~ (month|monthlabel) ~ ')' if month }}</span><span>Total: <strong class="tabular">{{ receipts_total|money }}</strong></span></div>
+  <div class="card-body p-0 table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th class="ps-3">Date</th><th>Invoice</th><th>Client</th><th class="num">Amount settled</th><th class="num">Fee</th><th class="num pe-3">Cash received</th></tr></thead>
+      <tbody>
+      {% for r in receipts %}<tr><td class="ps-3">{{ r.date }}</td><td><a href="{{ url_for('invoices.view', invoice_id=r.invoice_id) }}">{{ r.number }}</a></td><td>{{ r.client }}</td>
+        <td class="num">{{ r.amount_cents|money }}</td><td class="num">{{ r.fee_cents|money }}</td><td class="num pe-3">{{ (r.amount_cents - r.fee_cents)|money }}</td></tr>
+      {% else %}<tr><td colspan="6" class="ps-3 text-body-secondary">No invoice payments in this period.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <p class="small text-body-secondary px-3 py-2 mb-0">These payments are counted as income on the <strong>cash basis</strong> when received. On the <strong>accrual basis</strong> the income was already counted when the invoice was issued, so a payment only reduces Accounts Receivable. That's how FINAI avoids counting the same income twice.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

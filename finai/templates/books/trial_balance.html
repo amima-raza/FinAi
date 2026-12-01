@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Trial balance{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">Trial balance</h1>
+    <div class="text-body-secondary small">Balance of every account as of {{ tb.as_of }}. If double-entry is correct, the two columns are equal.</div>
+  </div>
+  <div class="d-flex gap-2 align-items-center">
+    <form method="get" class="d-flex gap-2"><input type="date" name="as_of" value="{{ tb.as_of }}" class="form-control form-control-sm" aria-label="As of date"><button class="btn btn-sm btn-outline-primary">Show</button></form>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('books.balance_sheet', as_of=tb.as_of) }}">Balance sheet</a>
+  </div>
+</div>
+<div class="card"><div class="card-body p-0">
+  <table class="table mb-0">
+    <thead><tr><th class="ps-3">Code</th><th>Account</th><th>Type</th><th class="num">Debit</th><th class="num pe-3">Credit</th></tr></thead>
+    <tbody>
+    {% for r in tb.rows %}<tr><td class="ps-3">{{ r.code }}</td><td><a href="{{ url_for('books.ledger', account_id=r.id) }}">{{ r.name }}</a></td><td class="text-body-secondary">{{ r.type }}</td>
+      <td class="num">{{ r.debit|money if r.debit else '' }}</td><td class="num pe-3">{{ r.credit|money if r.credit else '' }}</td></tr>{% endfor %}
+    <tr class="fw-bold border-top"><td class="ps-3" colspan="3">Total</td><td class="num">{{ tb.total_debit|money }}</td><td class="num pe-3">{{ tb.total_credit|money }}</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="card-footer">
+  {% if tb.balanced %}<i class="bi bi-check-circle-fill text-good"></i> <strong>Balanced</strong> - total debits equal total credits.
+  {% else %}<i class="bi bi-x-octagon-fill text-danger"></i> <strong>Not balanced</strong> - please report this as a bug.{% endif %}
+</div></div>
+{% endblock %}

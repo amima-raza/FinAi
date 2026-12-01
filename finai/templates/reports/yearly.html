@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}12-month summary{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div>
+    <h1 class="page-title h3 mb-0">12-month summary</h1>
+    <div class="text-body-secondary small">Last 12 months including the current one {% if current_user['is_demo'] %}· <span class="data-badge data-demo">Demo data</span>{% endif %}</div>
+  </div>
+  <div class="d-flex gap-2 no-print"><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.index') }}">Monthly report</a>
+    <button class="btn btn-sm btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print / PDF</button></div>
+</div>
+<div class="card mb-3"><div class="card-header">Income received vs expenses</div><div class="card-body">
+  <div class="chart-box"><canvas id="yChart" role="img" aria-label="Twelve month income and expenses"></canvas></div></div></div>
+<div class="card mb-3"><div class="card-body p-0 table-responsive">
+  <table class="table table-sm mb-0">
+    <thead><tr><th class="ps-3">Month</th><th class="num">Received (cash)</th><th class="num">Earned (accrual)</th><th class="num">Expenses</th><th class="num">Essentials</th><th class="num">Cash surplus</th><th class="num">To reserve</th><th class="num pe-3">From reserve</th></tr></thead>
+    <tbody>
+    {% for s in series %}<tr><td class="ps-3">{{ s.month|monthlabel }}</td><td class="num">{{ s.cash_income|money }}</td><td class="num">{{ s.accrual_income|money }}</td><td class="num">{{ s.expenses|money }}</td>
+      <td class="num">{{ s.essential|money }}</td><td class="num {{ 'text-danger' if s.cash_income - s.expenses < 0 }}">{{ (s.cash_income - s.expenses)|money }}</td><td class="num">{{ s.saved|money }}</td><td class="num pe-3">{{ s.withdrawn|money }}</td></tr>{% endfor %}
+    <tr class="fw-bold border-top"><td class="ps-3">Total</td><td class="num">{{ totals.cash_income|money }}</td><td class="num">{{ totals.accrual_income|money }}</td><td class="num">{{ totals.expenses|money }}</td>
+      <td class="num">{{ totals.essential|money }}</td><td class="num">{{ (totals.cash_income - totals.expenses)|money }}</td><td class="num">{{ totals.saved|money }}</td><td class="num pe-3">{{ totals.withdrawn|money }}</td></tr>
+    </tbody>
+  </table>
+</div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Expenses by category (12 months, cash basis)</div><div class="card-body p-0">
+    <table class="table table-sm mb-0">{% for e in by_cat.expenses|sort(attribute='amount', reverse=true) %}<tr><td class="ps-3">{{ e.name }}</td><td class="num">{{ e.amount|money }}</td>
+      <td class="num pe-3 text-body-secondary">{{ (e.amount / by_cat.total_expenses)|pct if by_cat.total_expenses else '' }}</td></tr>{% endfor %}</table></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Income by source (12 months, cash basis)</div><div class="card-body p-0">
+    <table class="table table-sm mb-0">{% for i in by_cat.income %}<tr><td class="ps-3">{{ i.name }}</td><td class="num">{{ i.amount|money }}</td>
+      <td class="num pe-3 text-body-secondary">{{ (i.amount / by_cat.total_income)|pct if by_cat.total_income else '' }}</td></tr>{% endfor %}</table></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const y = {{ chart|tojson }};
+  FinCharts.bars("yChart", y.labels, [
+    { label: "Income received", data: y.cash_income, color: "income" },
+    { label: "Expenses", data: y.expenses, color: "expense" },
+  ]);
+</script>
+{% endblock %}

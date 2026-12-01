@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_macros.html" import nudge, status_badge %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="dash">
+
+{% set prog = ((plan.reserve / plan.reserve_target) * 100) if plan.reserve_target else 0 %}
+<section class="dash-hero mb-3" aria-label="Safe to spend summary">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-5">
+      <h1 class="h5 fw-semibold mb-3">Hello, {{ current_user['name'].split(' ')[0] }} 👋 <span class="fw-normal">· {{ plan.month_label }}</span></h1>
+      <div class="eyebrow">Safe to spend this month</div>
+      <div class="amount">{{ plan.safe_to_spend|money }}</div>
+      <div class="small">for flexible spending, after bills, tax and savings</div>
+      <a class="btn btn-light btn-sm mt-3 text-primary-emphasis" style="color:#3730a3" href="{{ url_for('smoothing.index') }}"><i class="bi bi-calculator"></i> How is this calculated?</a>
+    </div>
+    <div class="col-lg-4">
+      <div class="hero-panel">
+        <div class="line"><span><i class="bi bi-wallet2"></i> Cleared cash</span><strong>{{ plan.cash|money }}</strong></div>
+        <div class="line"><span><i class="bi bi-house"></i> Essential bills still due</span><span>− {{ plan.essentials_remaining|money }}</span></div>
+        {% if plan.tax %}<div class="line"><span><i class="bi bi-bank"></i> Tax provision</span><span>− {{ plan.tax|money }}</span></div>{% endif %}
+        <div class="line"><span><i class="bi bi-piggy-bank"></i> Suggested saving</span><span>− {{ plan.suggested_saving|money }}</span></div>
+        {% if plan.shortfall %}<div class="line"><strong><i class="bi bi-exclamation-triangle"></i> Shortfall</strong><strong>{{ plan.shortfall|money }}</strong></div>{% endif %}
+      </div>
+    </div>
+    <div class="col-lg-3 text-center">
+      <div class="ring" style="--p: {{ [prog, 100]|min|round|int }}" role="img" aria-label="Reserve is {{ prog|round|int }} percent of target">
+        <div><strong>{{ prog|round|int }}%</strong><span>of reserve<br>target</span></div></div>
+      <div class="small mt-2">Target {{ plan.reserve_target|money }}</div>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-3 col-sm-6"><div class="kpi kpi-blue"><i class="bi bi-wallet2 bg-icon"></i><div class="label">Cash &amp; bank</div>
+    <div class="value">{{ plan.cash|money }}</div><div class="sub">Money you can use now</div></div></div>
+  <div class="col-xl-3 col-sm-6"><div class="kpi kpi-teal"><i class="bi bi-piggy-bank bg-icon"></i><div class="label">Reserve fund</div>
+    <div class="value">{{ plan.reserve|money }}</div><div class="sub">{% if plan.reserve_months is not none %}Covers {{ '%.1f'|format(plan.reserve_months) }} months of essentials{% else %}Set budgets to see months covered{% endif %}</div></div></div>
+  <div class="col-xl-3 col-sm-6"><div class="kpi kpi-violet"><i class="bi bi-cash-coin bg-icon"></i><div class="label">Income received</div>
+    <div class="value">{{ plan.income_this_month|money }}</div><div class="sub">Earned {{ plan.earned_this_month|money }} · Unpaid invoices {{ plan.receivables|money }}</div></div></div>
+  <div class="col-xl-3 col-sm-6"><div class="kpi kpi-sunset"><i class="bi bi-bag bg-icon"></i><div class="label">Spent this month</div>
+    <div class="value">{{ plan.spent_this_month|money }}</div><div class="sub">Essentials {{ plan.essential_spent|money }} of {{ plan.essential_monthly|money }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-8 d-flex flex-column gap-3">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><span class="chip chip-blue"><i class="bi bi-bar-chart"></i></span>Income vs expenses · last 12 months</span>
+        <button class="btn btn-sm btn-link p-0" data-bs-toggle="collapse" data-bs-target="#dashTable">Show table</button>
+      </div>
+      <div class="card-body">
+        <div class="chart-box"><canvas id="incomeChart" aria-label="Monthly income and expenses chart" role="img"></canvas></div>
+        <div class="collapse mt-3" id="dashTable"><div class="table-responsive">
+          <table class="table table-sm small">
+            <thead><tr><th>Month</th><th class="num">Received</th><th class="num">Earned</th><th class="num">Expenses</th><th class="num">Net to reserve</th></tr></thead>
+            <tbody>{% for s in series %}<tr><td>{{ s.month|monthlabel }}</td><td class="num">{{ s.cash_income|money }}</td><td class="num">{{ s.accrual_income|money }}</td><td class="num">{{ s.expenses|money }}</td><td class="num">{{ (s.saved - s.withdrawn)|money }}</td></tr>{% endfor %}</tbody>
+          </table>
+        </div></div>
+      </div>
+    </div>
+    <div class="card flex-grow-1">
+      <div class="card-header"><span class="chip chip-teal"><i class="bi bi-graph-up"></i></span>Reserve fund balance · month by month</div>
+      <div class="card-body"><div class="chart-box sm"><canvas id="reserveChart" role="img" aria-label="Reserve fund balance over twelve months"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center"><span><span class="chip chip-violet"><i class="bi bi-lightbulb"></i></span>Smart nudges</span>
+        <a class="small" href="{{ url_for('dashboard.all_nudges') }}">All {{ n_tips }}</a></div>
+      <div class="card-body">
+        {% for n in tips %}{{ nudge(n) }}{% else %}<p class="text-body-secondary">No reminders right now. Everything looks on track.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-header"><span class="chip chip-violet"><i class="bi bi-stars"></i></span>Income forecast</div><div class="card-body">
+      {% if fc.point is not none %}
+        <div class="forecast-box">
+          <div class="small fw-semibold">Expected income received · {{ fc.future_labels[0] }}</div>
+          <div class="fw-bold" style="font-size:2.2rem">{{ fc.point|money }}</div>
+          {% if fc.low is not none %}<div class="small text-body-secondary">Rough range {{ fc.low|money }} – {{ fc.high|money }}</div>{% endif %}
+        </div>
+        <div class="small mt-3">Method: <strong>{{ fc.method|upper }}</strong> on {{ fc.n_months }} months of history.
+          {% if fc.tests[fc.method].mae is not none %}Past average error: {{ fc.tests[fc.method].mae|round|int|money }}.{% endif %}</div>
+        {% if fc.message %}<div class="small text-body-secondary mt-1"><i class="bi bi-info-circle"></i> {{ fc.message }}</div>{% endif %}
+        <a href="{{ url_for('forecast.index') }}" class="btn btn-sm btn-primary mt-3">Open forecast <i class="bi bi-arrow-right"></i></a>
+      {% else %}<p class="text-body-secondary">{{ fc.message }}</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><span><span class="chip chip-teal"><i class="bi bi-bullseye"></i></span>Budgets · {{ plan.month_label }}</span><a class="small" href="{{ url_for('budgets.index') }}">Manage</a></div>
+      <div class="card-body">
+      {% if br.has_budgets %}
+        {% for r in dash_budgets %}
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small"><span class="fw-semibold">{{ r.name }}
+              {% if r.status == 'over' %}<span class="badge st-over"><i class="bi bi-exclamation-triangle"></i> Over</span>{% elif r.status == 'near' %}<span class="badge st-near"><i class="bi bi-exclamation-circle"></i> Near</span>{% endif %}</span>
+              <span class="tabular">{{ r.actual|money }} / {{ r.budget|money }}</span></div>
+            <div class="progress mt-1" role="progressbar" aria-label="{{ r.name }} budget used" aria-valuenow="{{ ((r.pct or 0)*100)|round|int }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar pb-{{ r.status }}" style="width: {{ [((r.pct or 0)*100), 100]|min }}%"></div></div>
+          </div>
+        {% endfor %}
+        <div class="small text-body-secondary">{{ br.over_count }} over budget · {{ br.near_count }} near the limit</div>
+      {% else %}<p class="text-body-secondary">No budgets for this month yet.</p><a class="btn btn-sm btn-primary" href="{{ url_for('budgets.index') }}">Set budgets</a>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100"><div class="card-header"><span class="chip chip-sunset"><i class="bi bi-pie-chart"></i></span>Spending · {{ plan.month_label }}</div><div class="card-body">
+      {% if chart.spend_values %}<div class="chart-box" style="height:260px"><canvas id="spendChart" role="img" aria-label="Spending by category"></canvas></div>
+        <table class="table table-sm small mt-2 mb-0">{% for label in chart.spend_labels %}<tr><td>{{ label }}</td><td class="num">{{ ((chart.spend_values[loop.index0] * 100)|round|int)|money }}</td></tr>{% endfor %}</table>
+      {% else %}<p class="text-body-secondary">No expenses recorded this month.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header d-flex justify-content-between align-items-center"><span><span class="chip chip-sunset"><i class="bi bi-receipt"></i></span>Unpaid invoices</span><a class="small" href="{{ url_for('invoices.index', status='open') }}">View all</a></div>
+      <div class="card-body p-0 table-responsive"><table class="table table-hover mb-0 align-middle">
+        <thead><tr><th class="ps-3">Invoice</th><th>Client</th><th>Due</th><th class="num">Outstanding</th><th class="pe-3">Status</th></tr></thead>
+        <tbody>
+        {% for i in open_invoices %}<tr><td class="ps-3 text-nowrap"><a href="{{ url_for('invoices.view', invoice_id=i.id) }}">{{ i.number }}</a></td><td>{{ i.client }}</td><td class="text-nowrap">{{ i.due_date }}</td><td class="num">{{ i.outstanding|money }}</td><td class="pe-3">{{ status_badge(i.status) }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-body-secondary ps-3">No unpaid invoices.</td></tr>{% endfor %}
+        </tbody></table>
+        <p class="small text-body-secondary px-3 py-2 mb-0">This is income you have <em>earned</em> but not yet <em>received</em>, so it is not counted as available cash.</p>
+      </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header"><span class="chip chip-blue"><i class="bi bi-clock-history"></i></span>Recent activity</div>
+      <div class="card-body p-0 table-responsive"><table class="table table-hover mb-0 align-middle">
+        <thead><tr><th class="ps-3">Date</th><th>Category</th><th>Description</th><th class="num pe-3">Amount</th></tr></thead>
+        <tbody>
+        {% for t in recent %}<tr><td class="ps-3 text-nowrap">{{ t.date }}</td><td>{{ t.account }}</td><td>{{ t.description or t.party or '' }}</td>
+          <td class="num pe-3 fw-semibold {{ 'text-good' if t.kind == 'income' }}"><i class="bi bi-{{ 'arrow-down-left' if t.kind == 'income' else 'arrow-up-right' }}"></i> {{ '+' if t.kind == 'income' else '−' }}{{ t.amount_cents|money }}</td></tr>
+        {% else %}<tr><td colspan="4" class="text-body-secondary ps-3">Nothing recorded yet.</td></tr>{% endfor %}
+        </tbody></table></div></div>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const d = {{ chart|tojson }};
+  FinCharts.bars("incomeChart", d.labels, [
+    { label: "Income received", data: d.cash_income, color: "income" },
+    { label: "Expenses", data: d.expenses, color: "expense" },
+  ]);
+  FinCharts.lines("reserveChart", d.labels, [{ label: "Reserve balance", data: d.reserve, color: "reserve", points: true, fillTo: "origin" }])
+    .data.datasets.forEach((s) => { s.borderWidth = 3; s.pointRadius = 4; });
+  Chart.getChart("reserveChart").update();
+  if (d.spend_values.length) FinCharts.doughnut("spendChart", d.spend_labels, d.spend_values).options.plugins.legend.position = "top";
+  if (Chart.getChart("spendChart")) Chart.getChart("spendChart").update();
+</script>
+{% endblock %}

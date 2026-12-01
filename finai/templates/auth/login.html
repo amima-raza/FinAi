@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Log in{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <div class="fin-brand fs-3"><span class="logo"><i class="bi bi-graph-up-arrow"></i></span>FINAI</div>
+      <div class="text-body-secondary mt-1">Freelancer Income Smoother &amp; Budget Predictor</div>
+    </div>
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h1 class="h5 mb-3">Log in</h1>
+      <form method="post">
+        {{ csrf() }}
+        <div class="mb-3"><label class="form-label" for="email">Email</label>
+          <input class="form-control" type="email" id="email" name="email" required autofocus></div>
+        <div class="mb-3"><label class="form-label" for="password">Password</label>
+          <input class="form-control" type="password" id="password" name="password" required></div>
+        <button class="btn btn-primary w-100">Log in</button>
+      </form>
+      <div class="text-center my-3 text-body-secondary small">or</div>
+      <form method="post" action="{{ url_for('auth.demo') }}">
+        {{ csrf() }}
+        <button class="btn btn-outline-primary w-100"><i class="bi bi-play-circle"></i> Try the demo account</button>
+      </form>
+      <div class="cred-box small mt-3">
+        <div class="fw-semibold mb-1"><i class="bi bi-people"></i> Sample accounts (click one to fill the form)</div>
+        <div class="mb-2 text-body-secondary"><span class="data-badge data-demo">Demo data</span> These people are <strong>fictional</strong> and all their records are <strong>synthetic</strong>.</div>
+        {% for u in samples %}
+        <button type="button" class="sample-user" data-email="{{ u.email }}" data-password="{{ u.password }}">
+          <span class="d-block fw-semibold">{{ u.name }}</span>
+          <span class="d-block text-body-secondary">{{ u.role }}</span>
+          <span class="d-block"><code>{{ u.email }}</code> · <code>{{ u.password }}</code></span>
+        </button>
+        {% endfor %}
+      </div>
+    </div></div>
+    <p class="text-center mt-3 small">New here? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll(".sample-user").forEach((b) => b.addEventListener("click", () => {
+    document.getElementById("email").value = b.dataset.email;
+    document.getElementById("password").value = b.dataset.password;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    document.querySelector("#email").closest("form").querySelector("button").focus({ preventScroll: true });
+  }));
+</script>
+{% endblock %}

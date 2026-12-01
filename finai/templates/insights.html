@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Data & Insights{% endblock %}
+{% block content %}
+<h1 class="page-title h3 mb-0">Data &amp; insights</h1>
+<p class="text-body-secondary small">Two public datasets add real-world context. Real and demo data are always labelled.</p>
+
+<div class="card mb-3"><div class="card-body small">
+  <div class="row g-3">
+    <div class="col-md-6"><span class="data-badge data-real">Real</span> Public data collected from the real world. Each source has limits, listed beside it.</div>
+    <div class="col-md-6"><span class="data-badge data-demo">Demo</span> The demo account's transactions are <strong>synthetic</strong>: invented by FINAI to show the features. No dataset is used to create them.</div>
+  </div>
+  <p class="mt-3 mb-0">Your own records are never mixed with these datasets, and the app works fully without them.</p>
+</div></div>
+
+{% if not stats %}
+<div class="alert alert-warning">Dataset summary not found. Run <code>prepare_data.bat</code>.</div>
+{% else %}
+
+{% set bls = stats.bls %}
+{% if bls %}
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-people text-primary"></i> How do self-employed households spend? <span class="data-badge data-real ms-1">Real</span></span>
+    <span class="small text-body-secondary">U.S. BLS Consumer Expenditure Survey {{ bls.year }}</span></div>
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-lg-7"><div class="chart-box" style="height:340px"><canvas id="blsChart" role="img" aria-label="Spending shares, self-employed versus all households"></canvas></div></div>
+      <div class="col-lg-5 small">
+        <table class="table table-sm">
+          <thead><tr><th>Yearly average (USD)</th><th class="num">Self-employed</th><th class="num">All households</th></tr></thead>
+          <tbody>
+            <tr><td>Income before taxes</td><td class="num">${{ '{:,.0f}'.format(bls.income.self) }}</td><td class="num">${{ '{:,.0f}'.format(bls.income.all) }}</td></tr>
+            <tr class="fw-semibold"><td>Total spending</td><td class="num">${{ '{:,.0f}'.format(bls.expenditure.self) }}</td><td class="num">${{ '{:,.0f}'.format(bls.expenditure.all) }}</td></tr>
+            {% for c in bls.categories %}<tr><td>{{ c.name }}</td><td class="num">${{ '{:,.0f}'.format(c.self) }}</td><td class="num">${{ '{:,.0f}'.format(c['all']) }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        <p class="text-body-secondary mb-0">Utilities are also included inside Housing. Only selected categories are shown, so they do not add up to the total.
+          These are <strong>U.S. households</strong>, and "self-employed" includes business owners and farmers, not only freelancers.
+          Compare <em>shares</em> as a rough guide; the dollar amounts do not transfer to other countries.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% set oli = stats.oli %}
+{% if oli %}
+<div class="card mb-3">
+  <div class="card-header d-flex flex-wrap justify-content-between gap-2"><span><i class="bi bi-globe text-primary"></i> Online freelance demand, {{ oli.first }} – {{ oli.last }} <span class="data-badge data-real ms-1">Real</span></span>
+    <span class="small text-body-secondary">Online Labour Index · CC BY 4.0</span></div>
+  <div class="card-body">
+    <div class="chart-box"><canvas id="oliChart" role="img" aria-label="Online Labour Index monthly average"></canvas></div>
+    <p class="small text-body-secondary mt-2">Monthly average of new online projects as an index. It ranged from {{ oli.min }} to {{ oli.max }}: demand for freelance work moves a lot over time.
+      It measures <strong>demand, not anyone's earnings</strong>, and the data ends in {{ oli.last }}.</p>
+
+    <h2 class="h6 mt-3">Testing FINAI's forecast formulas on this real series</h2>
+    <div class="table-responsive"><table class="table table-sm small">
+      <thead><tr><th>Method</th><th class="num">Months tested</th><th class="num">MAE (index points)</th><th class="num">RMSE</th><th class="num">MAPE</th></tr></thead>
+      <tbody>{% for t in oli.tests %}<tr class="{{ 'fw-semibold' if t.method == oli.best }}"><td>{{ t.name }}{% if t.method == oli.best %} <span class="badge text-bg-primary">lowest error</span>{% endif %}</td>
+        <td class="num">{{ t.n }}</td><td class="num">{{ '%.2f'|format(t.mae) }}</td><td class="num">{{ '%.2f'|format(t.rmse) }}</td><td class="num">{{ '%.1f'|format(t.mape) }}%</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="alert alert-info small mb-0">
+      {% if oli.best == 'naive' %}<strong>Honest result:</strong> on this series the simple "same as last month" rule had a lower error than both SMA and EMA.
+      The index changes gradually and trends, so averaging older months makes a forecast lag behind. Averaging can help when values bounce up and down,
+      as individual income often does, but that has to be checked on each person's own history (see the Income Forecast page).{% else %}
+      On this series the method marked above had the lowest error.{% endif %}
+      Settings were the app's defaults and were not tuned to this data. These results say nothing about how accurately any individual's income can be forecast.
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-header">What is still missing</div><div class="card-body small">
+  Properly validating an income forecast needs dated, month-by-month payment records of individual freelancers. I did not find a suitable open dataset
+  of that kind, so FINAI makes no claim about real-world income forecast accuracy.</div></div>
+
+<div class="card"><div class="card-header">Sources &amp; licences</div><div class="card-body small">
+  <ul class="mb-0">
+    <li>Kässi, O., Hadley, C. &amp; Lehdonvirta, V. <em>Online Labour Index: Measuring the Online Gig Economy for Policy and Research</em>. figshare.
+      <a href="https://doi.org/10.6084/m9.figshare.3761562.v3042" target="_blank" rel="noopener">doi:10.6084/m9.figshare.3761562.v3042</a>.
+      Licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Changes: monthly averages; incomplete last month dropped.</li>
+    <li>U.S. Bureau of Labor Statistics. Consumer Expenditure Surveys 2025, Table 1904: Occupation of reference person.
+      <a href="https://www.bls.gov/cex/tables.htm" target="_blank" rel="noopener">bls.gov/cex/tables.htm</a></li>
+  </ul>
+</div></div>
+<p class="small text-body-secondary mt-2">Summary generated {{ stats.generated_at }} by <code>scripts/prepare_datasets.py</code>.</p>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if stats %}
+<script>
+  {% if stats.bls %}
+  const bls = {{ stats.bls.categories|tojson }};
+  FinCharts.bars("blsChart", bls.map((c) => c.name), [
+      { label: "Self-employed", data: bls.map((c) => +(c.self_share * 100).toFixed(1)), color: "income" },
+      { label: "All households", data: bls.map((c) => +(c.all_share * 100).toFixed(1)), color: "expense" },
+    ], { indexAxis: "y",
+      plugins: { legend: { position: "top", align: "start" }, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw}% of spending` } } },
+      scales: { y: { grid: { display: false } }, x: { beginAtZero: true, grid: { color: FinCharts.colors().grid }, ticks: { callback: (v) => v + "%" } } } });
+  {% endif %}
+  {% if stats.oli %}
+  const oli = {{ {'labels': stats.oli.labels, 'values': stats.oli['values']}|tojson }};
+  FinCharts.lines("oliChart", oli.labels, [{ label: "Freelance demand index", data: oli.values, color: "earned" }],
+    { plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => "Index: " + c.raw } } },
+      scales: { x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 24 } }, y: { grid: { color: FinCharts.colors().grid } } } });
+  {% endif %}
+</script>
+{% endif %}
+{% endblock %}

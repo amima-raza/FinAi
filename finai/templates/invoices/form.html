@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% set v = form if form else (row or defaults) %}
+{% block title %}{{ 'Edit' if row else 'New' }} invoice{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="page-title h3">{{ 'Edit invoice ' ~ row.number if row else 'New invoice' }}</h1>
+<div class="card"><div class="card-body">
+  <form method="post">
+    {{ csrf() }}
+    <div class="row g-3">
+      <div class="col-sm-4"><label class="form-label" for="number">Invoice number</label>
+        <input class="form-control" id="number" name="number" value="{{ v.get('number') or '' }}"></div>
+      <div class="col-sm-8"><label class="form-label" for="client">Client</label>
+        <input class="form-control" id="client" name="client" required value="{{ v.get('client') or '' }}"></div>
+      <div class="col-12"><label class="form-label" for="description">Work description</label>
+        <input class="form-control" id="description" name="description" value="{{ v.get('description') or '' }}"></div>
+      <div class="col-sm-4"><label class="form-label" for="amount">Amount ({{ current_user['currency'] }})</label>
+        <input class="form-control" id="amount" name="amount" inputmode="decimal" required placeholder="0.00"
+               value="{{ v.get('amount') or ('%.2f'|format(row.amount_cents/100) if row else '') }}"></div>
+      <div class="col-sm-4"><label class="form-label" for="issue_date">Issue date (work done)</label>
+        <input type="date" class="form-control" id="issue_date" name="issue_date" required value="{{ v.get('issue_date') }}"></div>
+      <div class="col-sm-4"><label class="form-label" for="due_date">Due date</label>
+        <input type="date" class="form-control" id="due_date" name="due_date" required value="{{ v.get('due_date') }}"></div>
+    </div>
+    {% if not row %}
+    <div class="form-check mt-3">
+      <input class="form-check-input" type="checkbox" id="paid_now" name="paid_now" value="1" {{ 'checked' if v.get('paid_now') }}
+             onchange="document.getElementById('paidBox').classList.toggle('d-none', !this.checked)">
+      <label class="form-check-label" for="paid_now">Already paid in full on the issue date</label>
+    </div>
+    <div id="paidBox" class="row g-3 mt-0 {{ '' if v.get('paid_now') else 'd-none' }}">
+      <div class="col-sm-6"><label class="form-label" for="fee">Platform / bank fee deducted</label>
+        <input class="form-control" id="fee" name="fee" inputmode="decimal" placeholder="0.00" value="{{ v.get('fee') or '' }}"></div>
+      <div class="col-sm-6"><label class="form-label" for="method">Paid via</label>
+        <input class="form-control" id="method" name="method" placeholder="e.g. Upwork, bank transfer" value="{{ v.get('method') or '' }}"></div>
+    </div>
+    {% endif %}
+    <div class="alert alert-secondary small mt-3">
+      <i class="bi bi-journal-check"></i> Issuing the invoice posts <span class="formula">Dr Accounts Receivable / Cr Freelance Project Income</span>
+      (income earned, no cash yet). When the client pays: <span class="formula">Dr Cash (+ Dr Fees) / Cr Accounts Receivable</span>.
+    </div>
+    <button class="btn btn-primary">Save invoice</button>
+    <a class="btn btn-link" href="{{ url_for('invoices.index') }}">Cancel</a>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

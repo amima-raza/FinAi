@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Create account{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="text-center mb-4">
+      <div class="fin-brand fs-3"><span class="logo"><i class="bi bi-graph-up-arrow"></i></span>FINAI</div>
+    </div>
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h1 class="h5 mb-3">Create your account</h1>
+      <form method="post">
+        {{ csrf() }}
+        <div class="mb-3"><label class="form-label" for="name">Your name</label>
+          <input class="form-control" id="name" name="name" value="{{ form.get('name','') }}" required></div>
+        <div class="mb-3"><label class="form-label" for="email">Email</label>
+          <input class="form-control" type="email" id="email" name="email" value="{{ form.get('email','') }}" required></div>
+        <div class="mb-3"><label class="form-label" for="password">Password (min. 6 characters)</label>
+          <input class="form-control" type="password" id="password" name="password" minlength="6" required></div>
+        <div class="mb-3"><label class="form-label" for="currency">Currency</label>
+          <select class="form-select" id="currency" name="currency">
+            {% for c in ['USD','PKR','EUR','GBP','INR','AUD','CAD'] %}<option {{ 'selected' if form.get('currency')==c }}>{{ c }}</option>{% endfor %}
+          </select></div>
+        <div class="row g-2 mb-2">
+          <div class="col"><label class="form-label" for="opening_cash">Money in bank / wallet now</label>
+            <input class="form-control" id="opening_cash" name="opening_cash" inputmode="decimal" placeholder="0.00" value="{{ form.get('opening_cash','') }}"></div>
+          <div class="col"><label class="form-label" for="opening_reserve">Savings already set aside</label>
+            <input class="form-control" id="opening_reserve" name="opening_reserve" inputmode="decimal" placeholder="0.00" value="{{ form.get('opening_reserve','') }}"></div>
+        </div>
+        <p class="small text-body-secondary">These become your opening balances (Dr Cash / Dr Reserve, Cr Opening Balance Equity). You can change them later in Settings.</p>
+        <button class="btn btn-primary w-100">Create account</button>
+      </form>
+    </div></div>
+    <p class="text-center mt-3 small">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+  </div>
+</div>
+{% endblock %}

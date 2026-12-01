@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% set is_income = kind == 'income' %}
+{% set v = form if form else (row or {}) %}
+{% block title %}{{ 'Edit' if row else 'Add' }} {{ kind }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+<h1 class="page-title h3">{{ 'Edit' if row else 'Add' }} {{ 'income' if is_income else 'expense' }}</h1>
+<div class="card"><div class="card-body">
+  <form method="post">
+    {{ csrf() }}
+    <div class="row g-3">
+      <div class="col-sm-6"><label class="form-label" for="date">Date</label>
+        <input type="date" class="form-control" id="date" name="date" required value="{{ v.get('date') or today }}"></div>
+      <div class="col-sm-6"><label class="form-label" for="amount">Amount ({{ current_user['currency'] }})</label>
+        <input class="form-control" id="amount" name="amount" inputmode="decimal" required placeholder="0.00"
+               value="{{ v.get('amount') or ('%.2f'|format(row.amount_cents/100) if row else '') }}"></div>
+      <div class="col-sm-6"><label class="form-label" for="account_id">Category</label>
+        <select class="form-select" id="account_id" name="account_id" required>
+          {% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if (v.get('account_id')|string) == (a.id|string) }}>{{ a.name }}{{ ' (essential)' if a.is_essential }}</option>{% endfor %}
+        </select></div>
+      <div class="col-sm-6"><label class="form-label" for="party">{{ 'Client / source' if is_income else 'Paid to' }}</label>
+        <input class="form-control" id="party" name="party" value="{{ v.get('party') or '' }}"></div>
+      <div class="col-12"><label class="form-label" for="description">Description</label>
+        <input class="form-control" id="description" name="description" value="{{ v.get('description') or '' }}"></div>
+    </div>
+    <div class="alert alert-secondary small mt-3 mb-3">
+      <i class="bi bi-journal-check"></i> Journal entry that will be posted:
+      {% if is_income %}<span class="formula">Dr Cash &amp; Bank</span> / <span class="formula">Cr {selected income category}</span>
+      {% else %}<span class="formula">Dr {selected expense category}</span> / <span class="formula">Cr Cash &amp; Bank</span>{% endif %}
+      - debits equal credits, so the books stay balanced.
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary">Save</button>
+      {% if not row %}<button class="btn btn-outline-primary" name="add_another" value="1">Save &amp; add another</button>{% endif %}
+      <a class="btn btn-link" href="{{ url_for('tx.income' if is_income else 'tx.expenses') }}">Cancel</a>
+    </div>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

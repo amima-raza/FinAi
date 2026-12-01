@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+{% set u = current_user %}
+<h1 class="page-title h3">Settings</h1>
+<div class="row g-3">
+  <div class="col-xl-6">
+    <form method="post" class="card mb-3">{{ csrf() }}
+      <div class="card-header">Profile &amp; planning rules</div>
+      <div class="card-body row g-3">
+        <div class="col-sm-8"><label class="form-label" for="name">Name</label><input class="form-control" id="name" name="name" value="{{ u['name'] }}"></div>
+        <div class="col-sm-4"><label class="form-label" for="currency">Currency</label>
+          <select class="form-select" id="currency" name="currency">{% for c in currencies %}<option {{ 'selected' if u['currency']==c }}>{{ c }}</option>{% endfor %}</select></div>
+        <div class="col-sm-4"><label class="form-label" for="savings_rule_pct">Savings rule (% of income)</label>
+          <input class="form-control" id="savings_rule_pct" name="savings_rule_pct" value="{{ u['savings_rule_pct'] }}"></div>
+        <div class="col-sm-4"><label class="form-label" for="reserve_target_months">Reserve target (months)</label>
+          <input class="form-control" id="reserve_target_months" name="reserve_target_months" value="{{ u['reserve_target_months'] }}"></div>
+        <div class="col-sm-4"><label class="form-label" for="tax_rate_pct">Tax set-aside (%)</label>
+          <input class="form-control" id="tax_rate_pct" name="tax_rate_pct" value="{{ u['tax_rate_pct'] }}"></div>
+        <div class="col-sm-6"><label class="form-label" for="baseline">Monthly baseline "salary" (blank = automatic)</label>
+          <input class="form-control" id="baseline" name="baseline" inputmode="decimal" value="{{ '%.2f'|format(u['baseline_income_cents']/100) if u['baseline_income_cents'] else '' }}" placeholder="automatic"></div>
+        <div class="col-sm-6"><label class="form-label" for="forecast_method">Default forecast method</label>
+          <select class="form-select" id="forecast_method" name="forecast_method"><option value="ema" {{ 'selected' if u['forecast_method']=='ema' }}>EMA</option><option value="sma" {{ 'selected' if u['forecast_method']=='sma' }}>SMA</option></select></div>
+        <div class="col-sm-6"><label class="form-label" for="forecast_window">SMA window (months)</label>
+          <input class="form-control" id="forecast_window" name="forecast_window" value="{{ u['forecast_window'] }}"></div>
+        <div class="col-sm-6"><label class="form-label" for="ema_alpha">EMA alpha</label>
+          <input class="form-control" id="ema_alpha" name="ema_alpha" value="{{ u['ema_alpha'] }}"></div>
+        <div class="col-12 small text-body-secondary">Tax set-aside is a simple planning estimate (a % of income received), not a tax calculation. Consult a tax adviser for real obligations.</div>
+        <div class="col-12"><button class="btn btn-primary">Save settings</button></div>
+      </div>
+    </form>
+
+    <form method="post" action="{{ url_for('settings.opening') }}" class="card mb-3">{{ csrf() }}
+      <div class="card-header">Opening balances</div>
+      <div class="card-body row g-3">
+        <div class="col-sm-4"><label class="form-label" for="ocash">Cash &amp; bank</label><input class="form-control" id="ocash" name="cash" value="{{ '%.2f'|format(u['opening_cash_cents']/100) }}"></div>
+        <div class="col-sm-4"><label class="form-label" for="oreserve">Reserve fund</label><input class="form-control" id="oreserve" name="reserve" value="{{ '%.2f'|format(u['opening_reserve_cents']/100) }}"></div>
+        <div class="col-sm-4"><label class="form-label" for="odate">As of date</label><input type="date" class="form-control" id="odate" name="date" value="{{ u['opening_date'] or '' }}"></div>
+        <div class="col-12 small text-body-secondary">Posted as <span class="formula">Dr Cash, Dr Reserve / Cr Opening Balance Equity</span>.</div>
+        <div class="col-12"><button class="btn btn-outline-primary">Update opening balances</button></div>
+      </div>
+    </form>
+
+    {% if u['is_demo'] %}
+    <form method="post" action="{{ url_for('settings.reset_demo') }}" class="card" data-confirm="Regenerate all demo data? Your changes to the demo account will be lost.">{{ csrf() }}
+      <div class="card-body d-flex justify-content-between align-items-center">
+        <div><span class="data-badge data-demo">Demo data</span> Reset the demo account to fresh synthetic data.</div>
+        <button class="btn btn-outline-danger btn-sm">Reset demo</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="col-xl-6" id="accounts">
+    <form method="post" action="{{ url_for('settings.accounts') }}" class="card mb-3">{{ csrf() }}
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Chart of accounts &amp; categories</span><button class="btn btn-sm btn-primary">Save changes</button></div>
+      <div class="card-body p-0 table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th class="ps-3">Code</th><th>Name</th><th>Type</th><th class="pe-3">Essential?</th></tr></thead>
+          <tbody>
+          {% for a in accounts %}
+            <tr><td class="ps-3">{{ a.code }}</td>
+              <td>{% if a.system_key %}{{ a.name }} <span class="badge text-bg-light border" title="Used by the accounting engine">system</span>
+                  {% else %}<input class="form-control form-control-sm" name="name_{{ a.id }}" value="{{ a.name }}" aria-label="Name of {{ a.name }}">{% endif %}</td>
+              <td class="text-body-secondary">{{ a.type }}</td>
+              <td class="pe-3">{% if a.type == 'expense' %}<input class="form-check-input" type="checkbox" name="essential_{{ a.id }}" value="1" {{ 'checked' if a.is_essential }} aria-label="{{ a.name }} is essential">{% endif %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer small text-body-secondary">Essential categories (rent, bills, food...) are used to size your reserve target and the shortfall check.</div>
+    </form>
+    <form method="post" action="{{ url_for('settings.accounts') }}" class="card">{{ csrf() }}<input type="hidden" name="action" value="add">
+      <div class="card-header">Add a category</div>
+      <div class="card-body row g-2 align-items-end">
+        <div class="col-sm-5"><label class="form-label small" for="newname">Name</label><input class="form-control form-control-sm" id="newname" name="name" required></div>
+        <div class="col-sm-3"><label class="form-label small" for="newtype">Type</label><select class="form-select form-select-sm" id="newtype" name="type"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+        <div class="col-sm-2"><div class="form-check"><input class="form-check-input" type="checkbox" id="newess" name="essential" value="1"><label class="form-check-label small" for="newess">Essential</label></div></div>
+        <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary w-100">Add</button></div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

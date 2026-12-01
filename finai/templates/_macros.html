@@ -1,0 +1,51 @@
+{# Reusable template pieces #}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro status_badge(status) -%}
+  {%- set icons = {'paid':'check-circle','ok':'check-circle','partial':'hourglass-split','near':'exclamation-circle',
+                   'unpaid':'clock','overdue':'exclamation-triangle','over':'exclamation-triangle',
+                   'written off':'x-circle','none':'dash','unbudgeted':'question-circle'} -%}
+  {%- set labels = {'ok':'On track','near':'Near limit','over':'Over budget','none':'No budget','unbudgeted':'No budget'} -%}
+  <span class="badge badge-status st-{{ status.split(' ')[0] }}"><i class="bi bi-{{ icons.get(status, 'dot') }}"></i> {{ labels.get(status, status|capitalize) }}</span>
+{%- endmacro %}
+
+{% macro delete_button(action, message, label='', cls='btn btn-sm btn-link text-danger p-0', next=None) %}
+<form method="post" action="{{ action }}" class="d-inline" data-confirm="{{ message }}">
+  {{ csrf() }}<input type="hidden" name="next" value="{{ next or request.full_path }}">
+  <button class="{{ cls }}" title="Delete" aria-label="Delete"><i class="bi bi-trash"></i>{{ label }}</button>
+</form>
+{% endmacro %}
+
+{% macro tile(label, value, sub='', icon='cash', kind='neutral') %}
+<div class="card stat-tile h-100"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-start">
+    <div class="label">{{ label }}</div>
+    <div class="icon icon-{{ kind }}"><i class="bi bi-{{ icon }}"></i></div>
+  </div>
+  <div class="value mt-1">{{ value }}</div>
+  {% if sub %}<div class="sub mt-1">{{ sub|safe }}</div>{% endif %}
+</div></div>
+{% endmacro %}
+
+{% macro nudge(n, compact=false) %}
+<div class="nudge nudge-{{ n.level }} mb-2">
+  <div class="d-flex gap-3">
+    <i class="bi bi-{{ n.icon }}"></i>
+    <div class="flex-grow-1">
+      <div class="level-label">{{ {'good':'Good news','info':'Tip','warning':'Heads-up','critical':'Needs attention'}[n.level] }}</div>
+      <div class="fw-semibold">{{ n.title }}</div>
+      {% if not compact %}<div class="small text-body-secondary">{{ n.text }}</div>{% endif %}
+      <a class="small" href="{{ url_for(n.link) }}">Open <i class="bi bi-arrow-right-short"></i></a>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro month_picker(endpoint, month, prev_month=None, next_month=None) %}
+<form class="d-flex gap-2 align-items-center" method="get" action="{{ url_for(endpoint) }}">
+  {% if prev_month %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for(endpoint, month=prev_month) }}" aria-label="Previous month"><i class="bi bi-chevron-left"></i></a>{% endif %}
+  <input type="month" name="month" value="{{ month }}" class="form-control form-control-sm" style="width: 160px" onchange="this.form.submit()">
+  {% if next_month %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for(endpoint, month=next_month) }}" aria-label="Next month"><i class="bi bi-chevron-right"></i></a>{% endif %}
+</form>
+{% endmacro %}
