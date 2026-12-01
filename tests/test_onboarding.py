@@ -249,3 +249,40 @@ def test_invoice_page_has_no_journal_notes(seeded):
     html = c.get(f"/invoices/{inv}").get_data(as_text=True)
     assert "Journal entries" not in html and "Dr " not in html
     db.close()
+
+
+# ------------------------------------------------------- sample-account versioning
+def test_sample_accounts_rebuilt_only_when_definition_changes(tmp_path):
+    cfg = {"TESTING": True, "SEED_DEMO": True, "DATABASE": str(tmp_path / "v.db"), "WTF_CSRF": False, "SECRET_KEY": "x"}
+    app = create_app(cfg)
+    db = connect(cfg["DATABASE"])
+    uid = uid_of(db, EMAILS["low"])
+    acct = db.execute("SELECT id FROM accounts WHERE user_id=? AND name='Groceries'", (uid,)).fetchone()[0]
+    acc.save_transaction(db, uid, "expense", "2026-12-01", acct, 500, "", "my change")
+    db.commit()
+    create_app(cfg)                                                       # same version: untouched
+    assert db.execute("SELECT COUNT(*) FROM transactions WHERE user_id=? AND description='my change'", (uid,)).fetchone()[0] == 1
+    db.execute("UPDATE app_meta SET value='old' WHERE key='demo_version'")
+    db.commit()
+    create_app(cfg)                                                       # older version: rebuilt once
+    new_uid = uid_of(db, EMAILS["low"])
+    assert db.execute("SELECT COUNT(*) FROM transactions WHERE user_id=? AND description='my change'", (new_uid,)).fetchone()[0] == 0
+    assert db.execute("SELECT COUNT(*) FROM users WHERE is_demo=1").fetchone()[0] == 5
+    db.close()
+
+
+def test_rebuilding_sample_accounts_never_touches_real_users(tmp_path):
+    cfg = {"TESTING": True, "SEED_DEMO": True, "DATABASE": str(tmp_path / "r.db"), "WTF_CSRF": False, "SECRET_KEY": "x"}
+    app = create_app(cfg)
+    c = app.test_client()
+    register(c, "real@example.com")
+    db = connect(cfg["DATABASE"])
+    real = uid_of(db, "real@example.com")
+    acct = db.execute("SELECT id FROM accounts WHERE user_id=? AND name='Rent'", (real,)).fetchone()[0]
+    acc.save_transaction(db, real, "expense", "2026-12-01", acct, 900, "", "keep me")
+    db.execute("UPDATE app_meta SET value='old' WHERE key='demo_version'")
+    db.commit()
+    create_app(cfg)
+    assert uid_of(db, "real@example.com") == real
+    assert db.execute("SELECT description FROM transactions WHERE user_id=?", (real,)).fetchone()[0] == "keep me"
+    db.close()

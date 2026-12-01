@@ -4,6 +4,12 @@
 
 PRAGMA foreign_keys = ON;
 
+-- Small key/value table for internal bookkeeping (for example the sample-account version).
+CREATE TABLE IF NOT EXISTS app_meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS users (
     id                    INTEGER PRIMARY KEY AUTOINCREMENT,
     name                  TEXT NOT NULL,

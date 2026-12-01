@@ -20,6 +20,9 @@ from . import accounting as acc
 from .budgeting import save_budgets
 from .money import add_months, month_bounds, month_key
 
+# Change this when the sample accounts are redefined: they are then rebuilt once, on the next start.
+DEMO_VERSION = "2026-12-02.1"
+
 DEMO_EMAIL = "demo@finai.app"
 DEMO_PASSWORD = "demo1234"
 
@@ -106,16 +109,23 @@ def create_demo_user(conn, email=DEMO_EMAIL):
 
 def ensure_demo_users(conn):
     """
-    Create any missing sample users. Existing accounts are never touched.
-    Sample accounts from older versions that are no longer offered are removed.
+    Make sure the five sample accounts exist. They are created once and then kept: existing
+    accounts are never touched on later starts. They are rebuilt only when DEMO_VERSION changes
+    (that is, when the sample accounts have been redefined). Real users are never changed.
     """
+    row = conn.execute("SELECT value FROM app_meta WHERE key='demo_version'").fetchone()
     emails = [p["email"] for p in PROFILES]
-    conn.execute("DELETE FROM users WHERE is_demo=1 AND email NOT IN (%s)" % ",".join("?" * len(emails)), emails)
+    if row is None or row[0] != DEMO_VERSION:
+        conn.execute("DELETE FROM users WHERE is_demo=1")            # only sample accounts
+    else:
+        conn.execute("DELETE FROM users WHERE is_demo=1 AND email NOT IN (%s)" % ",".join("?" * len(emails)), emails)
     conn.commit()
     for profile in PROFILES:
         if not conn.execute("SELECT 1 FROM users WHERE email=?", (profile["email"],)).fetchone():
             create_demo_user(conn, profile["email"])
-
+    conn.execute("INSERT INTO app_meta (key, value) VALUES ('demo_version', ?) "
+                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (DEMO_VERSION,))
+    conn.commit()
 
 # --------------------------------------------------------------------------
 # Optional sample data inside a real user's account

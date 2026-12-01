@@ -12,11 +12,18 @@ Built for the UIT University Accounting & Finance project *"FinAI: Freelancer In
 
 ---
 
+## Documentation
+
+| File | Who it is for |
+|---|---|
+| [`FINAI_NEW_USER_GUIDE.md`](FINAI_NEW_USER_GUIDE.md) | A new user: what to enter and how to use each feature, step by step |
+| [`FINAI_FUNCTIONAL_DOCUMENTATION.md`](FINAI_FUNCTIONAL_DOCUMENTATION.md) | Anyone who wants to understand every module and how they connect, for example to present the project |
+
 ## 1. Features
 
 | Module | What it does | Accounting / finance concept |
 |---|---|---|
-| **Dashboard** | Safe-to-spend, cash, reserve, income received vs earned, 12-month chart, budgets, forecast, nudges | Financial reporting |
+| **Dashboard** | Safe-to-spend, cash, reserve, income received vs earned, 12-month chart, budgets, forecast, nudges; a clean welcome screen for empty accounts | Financial reporting |
 | **Income** | Record money received straight away (platform payouts, cash jobs) | Cash accounting |
 | **Invoices** | Record work billed to clients, partial payments, platform fees, write-offs | Accrual accounting, accounts receivable |
 | **Expenses** | Record and categorise spending (essential vs flexible) | Transaction classification |
@@ -28,6 +35,7 @@ Built for the UIT University Accounting & Finance project *"FinAI: Freelancer In
 | **Budgets** | Monthly budgets per category, variance, near/over alerts, copy last month | Budgetary control, variance analysis |
 | **Nudges & tips** | Supportive reminders (budget limits, reserve health, good months, overdue invoices, forecast gaps) | Behavioural finance |
 | **Reports** | Monthly report, 12-month summary, print/PDF, CSV exports for Excel or an accountant | Financial reporting |
+| **Getting started** | Setup checklist for new users, and optional sample data that can be removed again | Onboarding |
 | **Data & insights** | Real BLS spending benchmark for self-employed households; SMA/EMA tested on the real Online Labour Index | Research data |
 
 ## 2. Technology
@@ -56,18 +64,26 @@ Run only **one** FINAI window at a time. If one is already running, `run.bat` te
 
 ### Sample accounts
 
-These people are **fictional** and all their records are **synthetic**. They are not real users and do not come from any dataset.
-They are created automatically the first time the app starts. On the login page, click a name to fill in the form.
+Five **fictional** people with **synthetic** records, each showing a different situation. They are created automatically the first time the app
+starts, are **kept in the database** (still there after logout and restart) and have fully **independent** records.
+On the login page, click a name to fill in the form.
 
-| Sample user | Type of work (report section 2.2) | Email | Password |
-|---|---|---|---|
-| Demo Freelancer | General freelancer | `demo@finai.app` | `demo1234` |
-| Ayesha Khan | New freelancer: Fiverr graphic designer | `ayesha@example.com` | `Ayesha@123` |
-| Bilal Ahmed | Experienced freelancer: Upwork developer | `bilal@example.com` | `Bilal@123` |
-| Hamza Ali | Platform worker: delivery rider | `hamza@example.com` | `Hamza@123` |
-| Sara Malik | Student with a side hustle | `sara@example.com` | `Sara@123` |
+| # | Situation | Sample user | Email | Password |
+|---|---|---|---|---|
+| 1 | Stable monthly income | Nadia Hussain | `nadia@example.com` | `Nadia@123` |
+| 2 | Irregular freelance income | Demo Freelancer | `demo@finai.app` | `demo1234` |
+| 3 | High income with savings and reserve | Bilal Ahmed | `bilal@example.com` | `Bilal@123` |
+| 4 | Low income, high expenses | Hamza Ali | `hamza@example.com` | `Hamza@123` |
+| 5 | Invoices, pending payments, accrual accounting | Zainab Qureshi | `zainab@example.com` | `Zainab@123` |
 
-Sample data is dated relative to the day it is created. To refresh one, log in as that user and use **Settings → Reset demo**.
+Sample data is dated relative to the day it was first created. To put a sample account back to its original data, log in as that user and use
+**Settings → Reset sample data**. These passwords belong to fictional accounts only; never reuse a real password.
+
+### New users
+
+A new account starts **empty and independent**. After registering you see a *Getting started* checklist. Fields marked optional can be skipped.
+**Load sample data** (optional) adds clearly labelled synthetic records to an empty account, and **Remove sample data** deletes only those.
+See [`FINAI_NEW_USER_GUIDE.md`](FINAI_NEW_USER_GUIDE.md).
 
 ### Where accounts come from
 
@@ -78,7 +94,7 @@ no real users unless people register on this computer.
 
 ## 5. Running the tests
 
-Double-click **`test.bat`** (or run `.venv\Scripts\python -m pytest -v`). 39 automated tests check:
+Double-click **`test.bat`** (or run `.venv\Scripts\python -m pytest -v`). 72 automated tests check:
 
 * every journal entry balances, and unbalanced entries are rejected;
 * invoice income is counted **once** (accrual when issued, cash when paid - never twice);
@@ -90,7 +106,11 @@ Double-click **`test.bat`** (or run `.venv\Scripts\python -m pytest -v`). 39 aut
 * budget variance sign and near/over status;
 * every page loads; a full register → income → expense → invoice → payment → transfer → budget workflow;
 * CSRF protection and that one user cannot see another user's data;
-* every sample account can log in, has balanced books, and resetting one leaves the others unchanged.
+* every sample account can log in, has balanced books, and resetting one leaves the others unchanged;
+* the five sample situations behave as described (stable, irregular, high income, low income, pending invoices);
+* sample accounts keep their data after a restart and are independent of each other;
+* a new account starts empty, sample data can be loaded and removed without touching the user's own records;
+* normal screens contain no formulas or developer notes.
 
 ## 6. Optional: refresh the dataset statistics
 
@@ -103,9 +123,9 @@ The summary is already included, so this is only needed if the files change.
 ## 7. Demonstration script (step by step)
 
 1. **Log in** → on the login page click **Demo Freelancer**, then *Log in*. Point out the **DEMO DATA** banner (synthetic data).
-   To show several users, log out and log in as **Bilal** (healthy reserve), then **Ayesha** (new, little savings) or **Hamza**
-   (delivery rider, no invoices): each has different figures, forecasts and nudges. Then **Create an account** live to show that
-   a new user starts empty and cannot see anyone else's records.
+   To show different situations, log out and log in as **Nadia** (stable income), **Bilal** (high income, big reserve), **Hamza**
+   (low income, high expenses) or **Zainab** (late-paying clients, many unpaid invoices). Then **Create an account** live to show
+   a clean empty start with a checklist, use **Load sample data**, and finish with **Remove sample data**.
 2. **Dashboard** → explain *Safe to spend*: cleared cash − essential bills still to pay − tax provision − suggested saving.
    Show *Income received* vs *Earned* and *Unpaid invoices* (earned but not received, so not counted as cash).
    Show the 12-month chart: income jumps up and down while expenses stay steady - the core problem.

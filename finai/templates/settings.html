@@ -18,13 +18,13 @@
           <input class="form-control" id="reserve_target_months" name="reserve_target_months" value="{{ u['reserve_target_months'] }}"></div>
         <div class="col-sm-4"><label class="form-label" for="tax_rate_pct">Tax set-aside (%)</label>
           <input class="form-control" id="tax_rate_pct" name="tax_rate_pct" value="{{ u['tax_rate_pct'] }}"></div>
-        <div class="col-sm-6"><label class="form-label" for="baseline">Monthly baseline "salary" (blank = automatic)</label>
+        <div class="col-sm-6"><label class="form-label" for="baseline">Steady monthly pay (empty = automatic)</label>
           <input class="form-control" id="baseline" name="baseline" inputmode="decimal" value="{{ '%.2f'|format(u['baseline_income_cents']/100) if u['baseline_income_cents'] else '' }}" placeholder="automatic"></div>
         <div class="col-sm-6"><label class="form-label" for="forecast_method">Default forecast method</label>
-          <select class="form-select" id="forecast_method" name="forecast_method"><option value="ema" {{ 'selected' if u['forecast_method']=='ema' }}>EMA</option><option value="sma" {{ 'selected' if u['forecast_method']=='sma' }}>SMA</option></select></div>
-        <div class="col-sm-6"><label class="form-label" for="forecast_window">SMA window (months)</label>
+          <select class="form-select" id="forecast_method" name="forecast_method"><option value="ema" {{ 'selected' if u['forecast_method']=='ema' }}>Recent months count more</option><option value="sma" {{ 'selected' if u['forecast_method']=='sma' }}>All recent months count equally</option></select></div>
+        <div class="col-sm-6"><label class="form-label" for="forecast_window">Months to average</label>
           <input class="form-control" id="forecast_window" name="forecast_window" value="{{ u['forecast_window'] }}"></div>
-        <div class="col-sm-6"><label class="form-label" for="ema_alpha">EMA alpha</label>
+        <div class="col-sm-6"><label class="form-label" for="ema_alpha">Reaction speed (0.05 to 0.95)</label>
           <input class="form-control" id="ema_alpha" name="ema_alpha" value="{{ u['ema_alpha'] }}"></div>
         <div class="col-12 small text-body-secondary">Tax set-aside is only a planning estimate. Ask a tax adviser about what you really owe.</div>
         <div class="col-12"><button class="btn btn-primary">Save settings</button></div>
